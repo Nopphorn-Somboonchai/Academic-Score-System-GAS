@@ -1,8 +1,21 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import { createLocalAdapter } from './tests/local-adapter.js';
 import { failure } from './gas/dispatcher.js';
 
 const base = '/Academic-Score-System-GAS/';
+
+const bootstrapNotice = {
+  name: 'bootstrap-license-notice',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({
+      type: 'asset',
+      fileName: 'LICENSE-bootstrap.txt',
+      source: readFileSync(new URL('./node_modules/bootstrap/LICENSE', import.meta.url)),
+    });
+  },
+};
 
 function localApi(password) {
   return {
@@ -39,5 +52,9 @@ export default defineConfig(({ command, mode }) => {
   const enabled = command === 'serve' && mode === 'local-poc';
   const password = process.env.POC_PASSWORD;
   if (enabled && (!password || password.length > 128)) throw new Error('Set a disposable POC_PASSWORD.');
-  return { base, server: { host: '127.0.0.1', cors: false }, plugins: enabled ? [localApi(password)] : [] };
+  return {
+    base,
+    server: { host: '127.0.0.1', cors: false },
+    plugins: [bootstrapNotice, ...(enabled ? [localApi(password)] : [])],
+  };
 });

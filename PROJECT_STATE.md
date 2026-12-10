@@ -1,18 +1,13 @@
 # Project state
 
-GAS-00 through FND-03 closed. GAS-01 / FND-04 QA and documentation complete on 10 December 2026. Initial local commit recommendation is GO, pending Gate C from the Owner. Codex was the single writer.
+GAS-01 only. FND-04 and Gate C are closed and accepted. The initial local commit on main is 1cb9760bb8aaf2a14864342814dd62222a2af48f. Target root H:/06-Projects/Academic-Score-System-GAS. Origin https://github.com/Nopphorn-Somboonchai/Academic-Score-System-GAS.git. The 43 approved decisions remain in DECISIONS.md.
 
-Target root H:/06-Projects/Academic-Score-System-GAS. Branch main. Origin https://github.com/Nopphorn-Somboonchai/Academic-Score-System-GAS.git. Zero commits, empty index and 22 untracked candidate files. The approved source baseline is 125d1649db6bf89901c6a8bc64eebae529ba109b.
+## Coordinated FND-05 and FND-06
 
-## FND-04 evidence
+The local release preparation adds the full Bootstrap MIT license as dist/LICENSE-bootstrap.txt, embeds the full noble MIT license in dist-gas/Code.gs, and provides a main-only, manually dispatched Pages workflow using pinned GitHub Actions. The finalization changes await approval for a local commit. The initial commit records a non-masked email in both author and committer fields. The Owner must decide whether to expose that metadata before granting the public push. Later commits cannot remove it from the preserved initial commit.
 
-- DECISIONS.md contains the 43 approved items supplied by the Owner. [V5 design reference](Figma-design-analysis.md) was reviewed and is suitable for the proposed source commit. It is text analysis of public pages with no embedded proprietary font files, imagery, private links or student data found. DESIGN.md remains scheduled for GAS-03.
-- Frontend build and GAS build passed. Node contracts passed 6/6 and Playwright on Edge passed 1/1. The prior FND-03 GAS adapter VM smoke test used mocks. FND-04 reran the standard build and regression scripts.
-- npm audit reported 0 known vulnerabilities for the lockfile at review time. Manifest, lockfile, installed direct versions and installed lock entries agree.
-- Reviewed the untracked candidate contents and ignored outputs. Secret-pattern, private-file and static frontend endpoint checks had no matches. See HANDOFF.md for the exact proposed initial commit.
-- The GAS and CSS output omit the relevant upstream MIT notices. Only source and the dependency lockfile are in the initial commit scope. Preserve the Bootstrap and noble notices before distributing their generated bundles.
-- Before live testing, evaluate the shared GAS script lock and Sheets metadata call used even for app.info and rejected requests. Password verification also holds the script lock. Local evidence does not establish request isolation, quota feasibility or GAS verifier performance.
+Both builds and the Edge browser test passed in this turn. The emitted notices were compared against the installed license files. Code.gs loads and exposes doPost in a local Node VM. GitHub Actions execution and all live deployment checks are pending. The accepted FND-04 evidence remains Node 6/6 and npm audit reporting 0 known vulnerabilities at review time.
 
-## Open gates
+The remaining entries in [HANDOFF.md](HANDOFF.md) cover a single synthetic workstream. Explicit approvals still apply to the follow-up commit, push, creation of Google test resources, deployment of the GAS test web app, deployment of the Pages test artifact, and GAS-01 acceptance.
 
-Gate C awaits explicit Owner approval for staging and one local commit. Later gates cover push, disposable Google resources, deployments and acceptance. Pages-origin CORS, actual GAS runtime and access mode, session generation and verifier performance in GAS, deployed authentication, and real Sheets atomicity are unverified. Hosting suitability for passwords, session transactions and real student records remains blocked pending provider policy clarification.
+Hosting policy remains unresolved for passwords, sessions and real educational records. Pages-origin CORS, GAS access mode, PBKDF2 cost, shared lock impact, token lifecycle in GAS, deployed authentication and Sheets atomicity remain unverified. Direct synthetic GAS testing and credential-free Pages transport have separate evidence value.

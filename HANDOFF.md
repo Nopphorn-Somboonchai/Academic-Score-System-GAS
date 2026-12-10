@@ -1,40 +1,11 @@
-# Handoff
+# GAS-01 handoff
 
-FND-04 is complete at the Gate C boundary. Local main in H:/06-Projects/Academic-Score-System-GAS has no commit SHA and an empty index. The Owner-provided [V5 design reference](Figma-design-analysis.md) is preserved for GAS-03 and included in the proposed source commit. PROJECT_STATE.md records verification and open live gates.
+The initial local commit on main is 1cb9760bb8aaf2a14864342814dd62222a2af48f. Review the uncommitted changes in vite.config.js, gas/vite.config.js, .github/workflows/pages-poc.yml, PROJECT_STATE.md and HANDOFF.md for one follow-up commit. Suggested message is `chore: prepare synthetic Pages and GAS PoC`. Keep dist/, dist-gas/, node_modules/, test-results/, credential files and private data out of Git. Confirm the Owner's decision on publishing the non-masked author and committer email already stored in the initial commit before seeking Gate D.
 
-## Proposed initial commit
+## Coordinated synthetic verification
 
-Message: `chore: establish GAS-01 local proof of concept`
-
-Exact paths:
-
-```text
-.gitignore
-AGENTS.md
-DECISIONS.md
-Figma-design-analysis.md
-HANDOFF.md
-PROJECT_STATE.md
-README.md
-gas/appsscript.json
-gas/auth.js
-gas/dispatcher.js
-gas/runtime.js
-gas/vite.config.js
-index.html
-package-lock.json
-package.json
-playwright.config.js
-src/admin.js
-src/main.js
-tests/browser.spec.js
-tests/contracts.test.js
-tests/local-adapter.js
-vite.config.js
-```
-
-Exclude node_modules/, dist/, dist-gas/, test-results/, playwright-report/, local credentials and clasp configuration, private data, logs and backups.
-
-Evidence from this run: npm.cmd run build and npm.cmd run build:gas passed. npm.cmd test passed 6/6. npm.cmd run test:browser passed 1/1 on Edge. npm.cmd ls --all and the installed-lock cross-check passed. npm.cmd audit --json reported 0 known vulnerabilities. The review found no candidate secret patterns or private files. Upstream MIT notices are required before distributing the generated Bootstrap CSS or noble GAS bundle.
-
-After Gate C approval, recheck the exact working tree and empty index, stage only the paths above, review the staged diff and create one local commit. Verify the SHA and status afterward. Gate D is required for any push.
+1. **Policy in parallel.** Ask one written [GitHub Support](https://support.github.com/contact) question covering the exact architecture. Suggested text: “We plan a free GitHub Pages frontend backed by a Google Apps Script web app and a private Google Sheet. The browser would send an Admin password directly to Apps Script over HTTPS and receive a short-lived session token. It would also submit an identifier and display an individual student's score. Does GitHub Pages allow these flows? Please distinguish real credentials and educational records, disposable test passwords and session tokens, and credential-free synthetic transport.” Reference [Pages usage limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits#usage-limits). Keep password and session traffic off Pages until explicitly resolved.
+2. **Google setup after Gate E.** Create one private disposable Sheet and a dedicated GAS V8 project using gas/appsscript.json with the advanced Sheets v4 service. Seed JSON text in Settings!A1 with `{"enabled":false,"restoring":false,"gateVersion":0}`, Scores!A1 with `{"active":true,"score":0,"version":0}`, and AuditLogs!A1 with `[]`. Bind the Sheet ID only through POC_SHEET_ID in Script Properties. Use a disposable password, a fresh 16-byte salt, and a separate 32-byte session key from a trusted local cryptographic generator. Store salt and key as hex in POC_SALT and POC_SESSION_KEY. Compute POC_VERIFIER using passwordVerifier from gas/auth.js. Set POC_AUTH_STATE to `{"failures":0,"blockedUntil":0,"counter":0,"session":null}`. Keep values off URLs, logs, Git and artifact surfaces. Treat GAS as the sole writer during checks.
+3. **GAS after Gate F1.** Use the built dist-gas/Code.gs and supplied manifest. Record the access mode actually allowed for the test account and verify direct anonymous Sheet access is denied. With a controlled direct test client, confirm session issuance, expiry, logout, verifier latency and lock behavior, unauthorized rejection, synthetic score writes and Portal reads. Inspect both score/version and audit receipt after an accepted write and an invalid batch. Replay an identical operation after deliberately discarding its acknowledgement and confirm the original receipt is returned once. Check the planned Portal fail-closed and in-flight cases against the live runtime. Use authorized test-only GAS state controls for restore and invalid-state cases. Record observable failures and timing without retaining credentials, tokens or private IDs.
+4. **Pages after Gates D and F2.** After the authorized source push, select GitHub Actions as the Pages publishing source during the approved test deployment. Manually run .github/workflows/pages-poc.yml on main. It uploads only dist/. Verify project base, hash refresh, history and lazy Admin assets. The deployed main bundle is static and keeps the local API disabled. For transport evidence, run a browser-console fetch from that Pages page to the authorized test /exec URL using a POST body with version 1, action app.info and an empty payload, then repeat with an unknown action for a typed denial. Use text/plain;charset=UTF-8, normal redirect handling, no query parameters and credentials omitted. Record whether JavaScript reads each JSON envelope after the redirect. A readable direct-client response alone leaves browser CORS unverified.
+5. **Acceptance and cleanup.** Keep credential-free Pages transport, direct synthetic GAS contracts and policy disposition distinct in the evidence. If the planned Pages login flow remains disallowed or unclear, keep integrated browser authentication blocked and return the finding for Owner decision. After evidence capture, use the approved cleanup scope to disable deployments and revoke disposable credentials. Request Gate G with actual results and resource status.
