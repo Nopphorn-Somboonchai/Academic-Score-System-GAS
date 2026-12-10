@@ -1,3 +1,4 @@
+export const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
 export const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 export const version = value => Number.isSafeInteger(value) && value >= 0 && value < Number.MAX_SAFE_INTEGER;
 export const identifier = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(value);
@@ -24,7 +25,7 @@ export const isExportField = (field, db) => {
 const pick = (row, fields) => Object.fromEntries(fields.map(field => [field, row[field]]));
 export const find = (db, tab, id) => db[tab].find(row => row.id === id);
 export const exact = (value, fields) => isObject(value) && Object.keys(value).length === fields.length &&
-  fields.every(field => Object.hasOwn(value, field));
+  fields.every(field => hasOwn(value, field));
 
 const entityFields = {
   Courses: ['title', 'term', 'academicYear', 'semesterMax', 'active'],
@@ -48,10 +49,10 @@ function bandsValid(bands, semesterMax, confirmed) {
 }
 
 export function validEntity(tab, id, fields, db) {
-  if (!Object.hasOwn(entityFields, tab) || !exact(fields, entityFields[tab])) return false;
+  if (!hasOwn(entityFields, tab) || !exact(fields, entityFields[tab])) return false;
   if (tab === 'Students' ? !studentIdentifier(id) : !identifier(id)) return false;
-  if (Object.hasOwn(fields, 'active') && !bool(fields.active)) return false;
-  const course = Object.hasOwn(fields, 'courseId') && find(db, 'Courses', fields.courseId);
+  if (hasOwn(fields, 'active') && !bool(fields.active)) return false;
+  const course = hasOwn(fields, 'courseId') && find(db, 'Courses', fields.courseId);
   switch (tab) {
     case 'Courses':
       return label(fields.title) && label(fields.term, 20) && label(fields.academicYear, 10) &&

@@ -16,6 +16,7 @@ export default defineConfig({
     },
   }],
   build: {
+    target: 'es2019',
     outDir: 'dist-gas',
     minify: false,
     lib: { entry: 'gas/server.js', name: 'AcademicScores', formats: ['iife'], fileName: () => 'Code.gs' },

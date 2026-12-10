@@ -1,7 +1,7 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { tabs } from './database.js';
 import {
-  calculateGrade, courseByStudent, editable, entityData, exact, find, identifier, isExportField,
+  calculateGrade, courseByStudent, editable, entityData, exact, find, hasOwn, identifier, isExportField,
   isObject, scoreKey, studentIdentifier, summarize, validEntity, validGate, validScore, version,
 } from './domain.js';
 
@@ -62,8 +62,8 @@ function validBackup(file) {
     validGate(db.Settings[0]) &&
     editable.every(tab => db[tab].every(row => validEntity(tab, row.id, entityData(tab, row), db) &&
       exact(row, ['id', 'version', ...Object.keys(entityData(tab, row)),
-        ...(Object.hasOwn(row, 'confirmation') ? ['confirmation'] : [])]) &&
-      (!Object.hasOwn(row, 'confirmation') || (tab === 'Students' && (row.confirmation === null ||
+        ...(hasOwn(row, 'confirmation') ? ['confirmation'] : [])]) &&
+      (!hasOwn(row, 'confirmation') || (tab === 'Students' && (row.confirmation === null ||
         (exact(row.confirmation, ['grade', 'effectiveScore', 'fingerprint', 'at']) &&
           typeof row.confirmation.grade === 'string' && Number.isFinite(row.confirmation.effectiveScore) &&
           typeof row.confirmation.fingerprint === 'string' && Number.isFinite(row.confirmation.at))))))) &&
@@ -251,7 +251,7 @@ export function createApplication({ store, auth, now = Date.now, transportOnly =
         return validBackup(payload.file) ? success({ counts: Object.fromEntries(backupTabs.map(tab =>
           [tab, payload.file.data[tab].length])) }) : denial('INVALID_BACKUP');
       }
-      if (Object.hasOwn(mutationFields, action)) {
+      if (hasOwn(mutationFields, action)) {
         if (!exact(payload, [...mutationFields[action], 'operationId', 'revision']) ||
             !operationId(payload.operationId) || !version(payload.revision)) return denial('INVALID_PAYLOAD');
         const before = store.read(tabs);
@@ -299,7 +299,7 @@ export function createApplication({ store, auth, now = Date.now, transportOnly =
         });
         if (action === 'reports.get') return success({ rows });
         return success({ fields: payload.fields, rows: rows.map(row => payload.fields.map(field => {
-          if (Object.hasOwn(row, field)) return row[field];
+          if (hasOwn(row, field)) return row[field];
           const [type, id] = field.split(':');
           if (type === 'chapter') {
             const cells = row.items.filter(item => item.chapterId === id && item.status === 'graded');

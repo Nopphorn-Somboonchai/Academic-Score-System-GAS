@@ -1,6 +1,7 @@
 import { createApplication } from './application.js';
 import { createAuth, initialAuth, passwordVerifier } from './auth.js';
 import { tabs } from './database.js';
+import { hasOwn } from './domain.js';
 
 function check(value, label) {
   if (!value) throw new Error('Synthetic check failed: ' + label);
@@ -86,7 +87,7 @@ export function diagnose(store, key, salt) {
     change('portal.set', { enabled: true });
     const lookup = success('student.lookup', { studentId: '0007' });
     check(lookup.student.id === '0007' && lookup.result.earned === 0 &&
-      !JSON.stringify(lookup).includes('Synthetic internal note') && !Object.hasOwn(lookup.student, 'fullName'), 'public allowlist');
+      !JSON.stringify(lookup).includes('Synthetic internal note') && !hasOwn(lookup.student, 'fullName'), 'public allowlist');
     change('scores.save', { pendingOnly: false, confirmed: true,
       entries: [{ ...write.entries[0], rawScore: null, status: 'pending', expectedVersion: 1 }] });
     check(success('student.lookup', { studentId: '0007' }).result.earned === null, 'blank versus zero');
