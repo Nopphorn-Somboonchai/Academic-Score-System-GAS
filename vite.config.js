@@ -1,0 +1,43 @@
+import { defineConfig } from 'vite';
+import { createLocalAdapter } from './tests/local-adapter.js';
+import { failure } from './gas/dispatcher.js';
+
+const base = '/Academic-Score-System-GAS/';
+
+function localApi(password) {
+  return {
+    name: 'local-synthetic-api',
+    configureServer(server) {
+      const { dispatch } = createLocalAdapter(password);
+      server.middlewares.use(base + 'poc-api', async (req, res) => {
+        const sameOrigin = req.headers.origin === 'http://' + req.headers.host;
+        if (req.method !== 'POST' || !sameOrigin || req.headers['sec-fetch-site'] !== 'same-origin') {
+          res.writeHead(403).end();
+          return;
+        }
+        let result = failure('INVALID_REQUEST');
+        try {
+          const chunks = [];
+          let length = 0;
+          for await (const chunk of req) {
+            length += chunk.length;
+            if (length > 4096) break;
+            chunks.push(chunk);
+          }
+          if (length <= 4096) result = dispatch(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+        } catch {
+          // Return a typed denial without reflecting request data.
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+          .end(JSON.stringify(result));
+      });
+    },
+  };
+}
+
+export default defineConfig(({ command, mode }) => {
+  const enabled = command === 'serve' && mode === 'local-poc';
+  const password = process.env.POC_PASSWORD;
+  if (enabled && (!password || password.length > 128)) throw new Error('Set a disposable POC_PASSWORD.');
+  return { base, server: { host: '127.0.0.1', cors: false }, plugins: enabled ? [localApi(password)] : [] };
+});

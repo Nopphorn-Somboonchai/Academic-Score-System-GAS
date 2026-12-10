@@ -1,0 +1,21 @@
+{
+  "name": "academic-score-system-gas",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --mode local-poc",
+    "build": "vite build",
+    "build:gas": "vite build --config gas/vite.config.js",
+    "test": "node --test tests/contracts.test.js",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.5.0",
+    "bootstrap": "5.3.9"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "vite": "8.4.2"
+  }
+}

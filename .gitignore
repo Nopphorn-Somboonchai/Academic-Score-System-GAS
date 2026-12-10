@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-gas/
+playwright-report/
+test-results/
+.env*
+.clasp.json
+.clasprc.json
+*.log
+coverage/
+secrets/

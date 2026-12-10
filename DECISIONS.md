@@ -1,0 +1,66 @@
+# Approved project decisions
+
+ทะเบียนนี้บันทึก Final Approved Project Plan V5 และ Owner Decisions เพิ่มเติม ทุกข้อมีสถานะ **APPROVED** ข้อจำกัดช่วงเริ่มต้นเป็นบันทึกตามลำดับเวลา การอนุมัติภายหลังมีผลตามขอบเขตที่ Owner ระบุ
+
+## V5 approved decisions
+
+| ID | Approved decision |
+|---|---|
+| GAS-D001 | แยก Repository ใหม่ Academic-Score-System-GAS |
+| GAS-D002 | Repository ใหม่เป็น Public / Repo เดิมไม่เปลี่ยน |
+| GAS-D003 | GitHub Pages Hosting ทั้ง Student และ Admin |
+| GAS-D004 | Google Apps Script + Google Sheets |
+| GAS-D005 | Script Properties และ .gitignore |
+| GAS-D006 | Hosting Policy / API / CORS Proof of Concept |
+| GAS-D007 | ครู 1 คน / นักเรียน 150 คน |
+| GAS-D008 | Password Only Login + Server Session |
+| GAS-D009 | ตัด Draft / Published / Public Score Storage |
+| GAS-D010 | Single Score System |
+| GAS-D011 | ตัด Publish Page / Service / Filters |
+| GAS-D012 | Student Portal ON/OFF |
+| GAS-D013 | Server-side Portal Enforcement |
+| GAS-D014 | Default OFF / Fail Closed / OFF ระหว่าง Restore |
+| GAS-D015 | Google Sheets 10 Tabs |
+| GAS-D016 | เพิ่มเฉพาะ School Name ใน Settings |
+| GAS-D017 | Developer Credit คงเดิมทุกประการ |
+| GAS-D018 | คง D023 / UI13 Logic และฟังก์ชันเดิมใน Scope |
+| GAS-D019 | Privacy Filtering และ Private Google Sheets |
+| GAS-D020 | Codex Primary / Antigravity Continuation / Claude Support |
+| GAS-D021 | One Active Writer / Token Efficiency |
+| GAS-D022 | Roadmap 6 Phases GAS-00 ถึง GAS-05 |
+| GAS-D023 | Mandatory Quality Gates และ Definition of Done |
+| GAS-D024 | Zero Cost / Delivery First / No Scope Creep |
+| GAS-D025 | ไม่ย้ายข้อมูลนักเรียนจริงจาก Repo เดิม |
+| GAS-D026 | เริ่มเฉพาะ GAS-00 Audit Only |
+| GAS-D027 | ใช้ Figma-inspired Design จากไฟล์แนบแทน D022 Visual Design |
+| GAS-D028 | Monochrome Core + Pastel Color Blocks |
+| GAS-D029 | ใช้ Inter / Sarabun / JetBrains Mono หรือ fallback ที่เหมาะสม |
+| GAS-D030 | Pill Buttons / Flat Cards / Hairline Borders |
+| GAS-D031 | นำ Neon / Glow / Glassmorphism ออก |
+| GAS-D032 | Day / Night แบบ Monochrome Extension |
+| GAS-D033 | Centralized CSS Tokens และ Shared Components Migration |
+| GAS-D034 | รักษา Data Workbench Density และ Accessibility |
+| GAS-D035 | เพิ่ม DESIGN.md เป็น Source of Truth ด้าน Design |
+| GAS-D036 | รวม Design Migration ใน GAS-03 ไม่เพิ่ม Phase |
+
+## Additional Owner Decisions
+
+| ID | Approved decision |
+|---|---|
+| GAS-OD01 | Baseline Commit: อนุมัติ 125d1649db6bf89901c6a8bc64eebae529ba109b เป็น Baseline ของ Repository ใหม่ |
+| GAS-OD02 | Hosting Policy & Technical PoC: คง GitHub Pages เป็น Hosting เป้าหมาย ตรวจ Policy และทดสอบด้วยข้อมูลสมมติเท่านั้น ห้ามใช้รหัสผ่านจริงหรือข้อมูลนักเรียนจริงจนกว่าจะผ่าน Gate |
+| GAS-OD03 | Student Reactivation: บังคับ Student Portal OFF ก่อน Reactivate นักเรียน ให้ครูตรวจสอบคะแนนก่อนเปิดระบบอีกครั้ง |
+| GAS-OD04 | Grade Confirmation: รักษาการยืนยันเกรดเดิม โดยย้ายไปยังหน้ากรอกคะแนนหรือหน้าที่มีอยู่แล้ว ไม่สร้าง Publish System หรือหน้าใหม่ |
+| GAS-OD05 | Database Contract: ยอมรับข้อเสนอ 10 Tabs, Single Score, Atomic Batch เท่าที่จำเป็น และ Backup Format ใหม่ โดยไม่เพิ่ม Migration Engine |
+| GAS-OD06 | Audit Acceptance: ยอมรับผล GAS-00 เป็น PASS WITH NOTES และอนุมัติให้ปิด Phase โดยไม่ Audit ซ้ำ |
+| GAS-OD07 | Next Phase Authorization: อนุมัติให้จัดทำ OWNER DIRECTIVE สำหรับ GAS-01 Foundation & API Proof of Concept แบบจำกัด Scope โดยยังไม่อนุญาตให้เริ่ม GAS-02 หรือ Production |
+
+## Design reference
+
+[Figma-design-analysis.md](Figma-design-analysis.md) คือเอกสารอ้างอิง V5 ที่ Owner ให้มา ให้คงการปรับใช้สำหรับระบบนี้ ได้แก่ Monochrome Night Mode, ตัวอักษรภาษาไทยด้วย Sarabun หรือ fallback ที่เหมาะสม และความหนาแน่นกับการเข้าถึงของ Data Workbench จัดทำ DESIGN.md ใน GAS-03 เป็นเอกสารหลักของการปรับใช้
+
+## GAS-01 implementation context
+
+Approved stack is GitHub Pages and Actions, GAS, private Google Sheets, Vite, Bootstrap 5, Vanilla JavaScript, hash routing, server-side password verification, expiring sessions, Script Properties, Node Test Runner and Playwright. clasp is optional and requires authorization.
+
+Production database tabs are Settings, Courses, Classrooms, Students, Chapters, Assessments, Scores, GradingPolicy, ExportPresets and AuditLogs. FND-03 uses three synthetic ranges and one fixture. Its 0–100 validation bound is a fixture limit.
