@@ -1,13 +1,34 @@
-# Project state
+# สถานะโครงการ
 
-GAS-01 only. FND-04 and Gate C are closed and accepted. The initial local commit on main is 1cb9760bb8aaf2a14864342814dd62222a2af48f. Target root H:/06-Projects/Academic-Score-System-GAS. Origin https://github.com/Nopphorn-Somboonchai/Academic-Score-System-GAS.git. The 43 approved decisions remain in DECISIONS.md.
+## จุดส่งมอบ 10 ธันวาคม 2569
 
-## Coordinated FND-05 and FND-06
+- คำสั่ง V6 ย้ายงานยืนยันผลจริงที่ค้างจาก GAS-01 มาไว้ใน GAS-04 เจ้าของจะตั้งค่า Google ด้วยตนเองตาม [คู่มือติดตั้งภาษาไทย](SETUP_GUIDE.md)
+- งานรอบนี้อยู่ในเครื่องที่ `H:/06-Projects/Academic-Score-System-GAS` สาขา `main` ทั้ง `HEAD` และ `origin/main` ยังอยู่ที่ `bd1313ed9ea915f1b961f5bbfe1b33ff78e601ba` คอมมิตแรก `1cb9760bb8aaf2a14864342814dd62222a2af48f` และข้อมูลผู้เขียนตามที่เจ้าของอนุมัติยังคงอยู่ งาน V6 ยังไม่ได้จัดเข้าดัชนี คอมมิต ส่งขึ้น หรือเผยแพร่
+- การอนุมัติเดิมครบ 43 รายการ ไฟล์อ้างอิง Figma และไฟล์ล็อกแพ็กเกจคงเดิม GitHub Compare ยืนยันว่าฐานต้นทางที่อนุมัติ `125d1649db6bf89901c6a8bc64eebae529ba109b` กับต้นทางที่เคยตรวจ `f95798cc40426fab446bb0c3f68bec9879bb62af` ต่างกัน 0 ไฟล์ ต้นทางยังสะอาด
+- GAS-02 มี API และฐานข้อมูลสิบแท็บ จัดการรายวิชา ห้องเรียน นักเรียน บทเรียน รายการประเมิน คะแนน เกณฑ์เกรด รายงานและส่งออก สำรองและกู้คืน และประวัติการเปลี่ยนแปลง ใช้คะแนนชุดเดียว การยืนยันเกรดอยู่ในหน้ากรอกคะแนน
+- GAS-03 มีหน้าครูและนักเรียนสำหรับทดสอบข้อมูลสมมติในเครื่อง เมนูแบบแฮช โหลดหน้าครูแยก และรูปแบบกลางวันกับกลางคืน ดู [หลักการออกแบบ](DESIGN.md)
+- GAS-04 ผ่านการตรวจในเครื่องตามตารางด้านล่าง การตรวจ GAS และ GitHub Pages กับโค้ด V6 จริงยังค้าง
 
-The local release preparation adds the full Bootstrap MIT license as dist/LICENSE-bootstrap.txt, embeds the full noble MIT license in dist-gas/Code.gs, and provides a main-only, manually dispatched Pages workflow using pinned GitHub Actions. The finalization changes await approval for a local commit. The initial commit records a non-masked email in both author and committer fields. The Owner must decide whether to expose that metadata before granting the public push. Later commits cannot remove it from the preserved initial commit.
+| การตรวจ | ผล |
+| --- | --- |
+| `npm.cmd run build` | ผ่าน สร้าง `dist/` และประกาศสัญญาอนุญาต Bootstrap |
+| `npm.cmd run build:gas` | ผ่าน สร้าง `Code.gs` และ `appsscript.json` ตรวจไวยากรณ์ JavaScript และประกาศสัญญาอนุญาต noble แล้ว |
+| `npm.cmd test` | ผ่าน 16/16 รวม API สิทธิ์ เซสชัน คะแนนศูนย์กับค่าว่าง รุ่นข้อมูล การส่งซ้ำ กู้คืน เปลี่ยนคะแนนเต็ม และทดสอบ 150 นักเรียนบนข้อมูลจำลอง |
+| `npm.cmd run test:browser` | ผ่าน 3/3 บน Edge รวมจอ 390 พิกเซล การควบคุมด้วยแป้นพิมพ์ และการดักคำขอปลายทางจำลองเพื่อยืนยันว่าไฟล์เว็บส่งเพียง `app.info` |
+| การแย่งสิทธิ์เขียน 10/20/30 รายการ | ผ่านในหน่วยทดสอบในเครื่อง โดยแต่ละชุดมีผู้เขียนชนะหนึ่งรายตามเลขรุ่น ยังไม่ได้วัดการแย่งล็อกและโควตาจริง |
+| `npm.cmd audit --json` | พบช่องโหว่ที่ทราบ 0 รายการ ณ เวลาตรวจ ไม่มีแพ็กเกจใหม่ |
+| การตรวจค่าเข้าข่ายข้อมูลลับ | ไม่พบค่าที่ตรงกับรูปแบบที่ใช้ตรวจในซอร์ส ส่วนทดสอบ เวิร์กโฟลว์ และไฟล์สร้าง ไม่มีข้อมูลนักเรียนจริง |
 
-Both builds and the Edge browser test passed in this turn. The emitted notices were compared against the installed license files. Code.gs loads and exposes doPost in a local Node VM. GitHub Actions execution and all live deployment checks are pending. The accepted FND-04 evidence remains Node 6/6 and npm audit reporting 0 known vulnerabilities at review time.
+## ผลตรวจจริงจาก GAS-01 ที่เก็บไว้
 
-The remaining entries in [HANDOFF.md](HANDOFF.md) cover a single synthetic workstream. Explicit approvals still apply to the follow-up commit, push, creation of Google test resources, deployment of the GAS test web app, deployment of the Pages test artifact, and GAS-01 acceptance.
+- [งาน GitHub Actions หมายเลข 48476161773](https://github.com/Nopphorn-Somboonchai/Academic-Score-System-GAS/actions/runs/48476161773) เผยแพร่คอมมิต `bd1313ed9ea915f1b961f5bbfe1b33ff78e601ba` สำเร็จ ขั้นสร้างใช้ 12 วินาทีและเผยแพร่ 11 วินาที โดยไม่ได้เปิดบริการเสียเงิน Edge ได้ HTTP 200 ตรวจโหลดหน้าเดิม การย้อนหน้า และไฟล์หน้าครูที่โหลดแยก ทั้งไฟล์เว็บและประกาศสัญญาอนุญาตตรงกับไฟล์ที่สร้างในเครื่อง หน้าเว็บเดิมยังอยู่ที่ [GitHub Pages ของโครงการ](https://nopphorn-somboonchai.github.io/Academic-Score-System-GAS/)
+- สเปรดชีตส่วนตัวสามแท็บของ GAS-01 เป็นไฟล์ทดสอบคนละโครงสร้างกับ V6 ตรวจสิทธิ์แล้วว่ามีเฉพาะเจ้าของ และการส่งออกแบบไม่ลงชื่อเข้าใช้ได้ HTTP 401 การเขียนตรงผ่าน Sheets API เปลี่ยนคะแนน 0 เป็นค่าไม่มีคะแนน พร้อมเลขรุ่น 1 และใบรับรายการ เมื่อใส่คำขอย่อยผิดในชุดทดสอบอีกชุด Sheets ตอบ 400 และคำขอแรกไม่ถูกบันทึก จากนั้นคืนค่าตั้งต้นแล้ว การตรวจนี้ทำผ่าน Sheets API โดยตรง
+- ยังไม่มีเว็บแอป GAS จากการตรวจครั้งนั้น การเชื่อมต่อจากเว็บไซต์จริง การเปลี่ยนเส้นทางและ CORS สิทธิ์เว็บแอป ประสิทธิภาพ PBKDF2 การถือสิทธิ์ล็อก โควตา เซสชันจริง การเขียนผ่าน GAS รวมถึงประตูตรวจคะแนนและการคัดกรองข้อมูลบน GAS ยังต้องยืนยันบนสภาพแวดล้อมจริง
 
-Hosting policy remains unresolved for passwords, sessions and real educational records. Pages-origin CORS, GAS access mode, PBKDF2 cost, shared lock impact, token lifecycle in GAS, deployed authentication and Sheets atomicity remain unverified. Direct synthetic GAS testing and credential-free Pages transport have separate evidence value.
+## ขอบเขตการเผยแพร่
+
+ประกาศ GitHub Pages ระบุว่าไม่ควรใช้กับธุรกรรมอ่อนไหว เช่น การส่งรหัสผ่าน คำถามเรื่องรหัสผ่านที่ส่งตรงไป Apps Script โทเคน และคะแนนรายบุคคลยังรอคำตอบจากผู้ให้บริการ ไฟล์เว็บ V6 ส่งเฉพาะคำขอตรวจการเชื่อมต่อ จึงยังไม่พร้อมเผยแพร่ระบบใช้งานจริง [ข้อจำกัด GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits#usage-limits)
+
+ขั้นถัดไปคือให้เจ้าของตั้งค่าสเปรดชีตและ Apps Script ทดสอบแยกตามคู่มือ บันทึกผลวินิจฉัย และให้อนุญาตก่อนคอมมิตหรือเผยแพร่ V6 เพื่อทดสอบปลายทางที่ไม่ส่งข้อมูลอ่อนไหว GAS-05 ยังไม่เริ่ม
+
+ตรวจขอบเขต V6 ก่อนคอมมิตตามคำสั่งเจ้าของแล้ว ผล GAS จริงยังค้าง เผยแพร่ได้เฉพาะหน้าเว็บทดสอบแบบจำกัดข้อมูล

@@ -1,27 +1,23 @@
-# Academic Score System GAS
+# ระบบคะแนนวิชาฟิสิกส์
 
-GAS-01 local proof of concept for GitHub Pages and Apps Script. Use disposable credentials and synthetic data only. The local server starts with the Portal OFF and a single active student, ID 0007, with score 0. Restarting resets local data.
+ระบบสำหรับครูจัดการรายวิชา นักเรียน รายการประเมิน และคะแนน พร้อมหน้าตรวจคะแนนสำหรับนักเรียน ใช้ Google Apps Script กับ Google Sheets ส่วนตัว และมี GitHub Pages สำหรับทดสอบการเชื่อมต่อโดยไม่มีข้อมูลอ่อนไหว
 
-## Run locally on Windows
+## ทดลองในเครื่อง
 
-Use Node 24 and npm. Run the following PowerShell commands from the project root.
+ใช้ Node.js 24 กับ Microsoft Edge เปิด PowerShell 7 ในโฟลเดอร์โครงการ
 
 ```powershell
 npm.cmd ci --ignore-scripts
-$env:POC_PASSWORD = Read-Host 'Disposable local PoC password' -MaskInput
+$env:POC_PASSWORD = Read-Host 'รหัสผ่านใช้เฉพาะการทดสอบ' -MaskInput
 try { npm.cmd run dev } finally { Remove-Item Env:POC_PASSWORD }
 ```
 
-Open the loopback URL printed by Vite at /Academic-Score-System-GAS/. Use the Student and Admin tabs to test lookup and session controls. In Admin, read the score to obtain its expected version. A blank write stores null. Use Retry pending write if a request loses its response. An identical retry returns the original receipt and a conflicting reuse of the same operation ID is denied.
+เปิดที่อยู่ในเครื่องที่ Vite แสดง เลือกเมนู **ครูผู้สอน** แล้วเข้าสู่ระบบด้วยรหัสผ่านทดสอบ ระบบเริ่มด้วยข้อมูลสมมติ 150 คนและปิดหน้าตรวจคะแนน หลังครูเปิดระบบ นักเรียนสมมติรหัส `0007` ใช้ตรวจคะแนนที่มีค่าเป็นศูนย์ได้ การเริ่มเซิร์ฟเวอร์ใหม่จะคืนข้อมูลตั้งต้น
 
-Run npm.cmd test, npm.cmd run test:browser, npm.cmd run build, and npm.cmd run build:gas. The browser check uses an installed Microsoft Edge and a disposable password generated in memory.
+รัน `npm.cmd test` และ `npm.cmd run test:browser` เพื่อตรวจการทำงานในเครื่อง รัน `npm.cmd run build` เพื่อสร้างเว็บ และ `npm.cmd run build:gas` เพื่อสร้าง `Code.gs`
 
-## Runtime boundary
+## ติดตั้งและตรวจสภาพแวดล้อมทดสอบ
 
-The browser uses an in-memory adapter over loopback. The static build has local API calls disabled and the GAS build emits a separate Code.gs. The manifest remains under gas/. Future authorization is required to configure a private synthetic spreadsheet and a separate Apps Script project. No live compatibility evidence exists for Pages-origin redirects/CORS, GAS auth performance or Sheets writes.
+ทำตาม [คู่มือติดตั้งภาษาไทย](SETUP_GUIDE.md) เพื่อสร้างฐานข้อมูลสิบแท็บ ตั้งค่า Apps Script และตรวจการเชื่อมต่อแยกจากการทดสอบเข้าสู่ระบบ ดู [สถานะโครงการ](PROJECT_STATE.md) สำหรับผลทดสอบจริงและรายการที่ยังต้องตรวจ
 
-The GAS adapter expects fixed synthetic Settings, Scores and AuditLogs tabs. A single Sheets batch updates the score/version and receipt together. Application writes and lookups share a script lock, and lookup rechecks the authoritative gate/version before authorizing release. The lock assumes this script is the sole writer to the synthetic ranges. A response authorized before closure can still arrive afterward. The PoC caps receipts at 100 operations.
-
-Authentication uses PBKDF2-HMAC-SHA-256 with 600,000 iterations and a fresh 16-byte random salt. GAS configuration requires a separately provisioned 32-byte cryptographically random key and a persisted counter under the script lock. Tokens are HMAC outputs, and only their digests are persisted. Keep that counter and key together and rotate the key if the counter is ever reset. The PoC permits one Admin session for 15 minutes and pauses attempts for 30 seconds after three failures. Benchmark verifier cost and lock behavior on authorized GAS resources before claiming runtime suitability. Real credentials and real student-record delivery remain blocked by the unresolved Pages policy question.
-
-Credit: © Since 2026 PHYSICS M.6 · By Mr. Nopphorn Somboonchai
+© Since 2026 PHYSICS M.6 · By Mr. Nopphorn Somboonchai

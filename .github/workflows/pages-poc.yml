@@ -20,6 +20,8 @@ jobs:
           node-version: '24'
       - run: npm ci --ignore-scripts
       - run: npm run build
+        env:
+          VITE_GAS_TRANSPORT_URL: ${{ vars.GAS_TRANSPORT_URL }}
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: dist

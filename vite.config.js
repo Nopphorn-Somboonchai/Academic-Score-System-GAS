@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
-import { createLocalAdapter } from './tests/local-adapter.js';
-import { failure } from './gas/dispatcher.js';
+import { createSystemAdapter } from './tests/system-adapter.js';
+import { denial } from './gas/application.js';
 
 const base = '/Academic-Score-System-GAS/';
 
@@ -21,23 +21,23 @@ function localApi(password) {
   return {
     name: 'local-synthetic-api',
     configureServer(server) {
-      const { dispatch } = createLocalAdapter(password);
-      server.middlewares.use(base + 'poc-api', async (req, res) => {
+      const dispatch = createSystemAdapter(password);
+      server.middlewares.use(base + 'local-api', async (req, res) => {
         const sameOrigin = req.headers.origin === 'http://' + req.headers.host;
         if (req.method !== 'POST' || !sameOrigin || req.headers['sec-fetch-site'] !== 'same-origin') {
           res.writeHead(403).end();
           return;
         }
-        let result = failure('INVALID_REQUEST');
+        let result = denial('INVALID_REQUEST');
         try {
           const chunks = [];
           let length = 0;
           for await (const chunk of req) {
             length += chunk.length;
-            if (length > 4096) break;
+            if (length > 2000000) break;
             chunks.push(chunk);
           }
-          if (length <= 4096) result = dispatch(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+          if (length <= 2000000) result = dispatch(JSON.parse(Buffer.concat(chunks).toString('utf8')));
         } catch {
           // Return a typed denial without reflecting request data.
         }
