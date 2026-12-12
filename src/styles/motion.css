@@ -1,0 +1,44 @@
+/* motion.css — D022 CSS architecture (UI02 proposal §14). Motion preferences (reduced motion overrides).
+ * Split from main.css in UI04-01 (refactor-only: rule text and order preserved). */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* UI04-06c (spec §1.6): beyond the global rule above, stop looping animations outright (a 0.01ms
+ * infinite loop still repaints every frame) and drop the hover lift. Colour changes stay. */
+@media (prefers-reduced-motion: reduce) {
+  .kt-loader,
+  .kt-btn-spinner,
+  .app-skeleton-line,
+  .kt-progress-fill {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .kt-progress[data-progress-mode="indeterminate"] .kt-progress-fill {
+    width: 100%;
+    opacity: 0.72;
+    transform: none !important;
+  }
+
+  .app-btn:hover,
+  .app-nav-link:hover,
+  .app-subnav-link:hover {
+    transform: none !important;
+  }
+
+  .app-teacher-menu {
+    transition: none;
+  }
+
+  .app-nav--public[data-mobile-open="true"] {
+    animation: none !important;
+  }
+}

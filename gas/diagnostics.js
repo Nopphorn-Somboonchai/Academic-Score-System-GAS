@@ -27,9 +27,10 @@ export function diagnose(store, key, salt) {
     auth,
     store: {
       read: store.read,
-      commit(before, after) {
+      recent: store.recent,
+      commit(before, after, appended) {
         didCommit = true;
-        store.commit(before, after);
+        store.commit(before, after, appended);
         if (dropResponse) throw new Error('Synthetic lost response');
       },
     },
@@ -64,9 +65,11 @@ export function diagnose(store, key, salt) {
     success('admin.logout', {});
     check(request('admin.session').error?.code === 'UNAUTHORIZED', 'logout');
     token = success('admin.login', { password: benchmarkInput }).token;
-    record('Courses', 'course', { title: 'Synthetic course', term: '1', academicYear: '2569', semesterMax: 10, active: true });
-    record('Classrooms', 'room', { courseId: 'course', name: 'Synthetic room', active: true });
-    record('Students', '0007', { classroomId: 'room', number: 1, fullName: 'Synthetic student', active: true });
+    record('Courses', 'course', { subjectCode: 'SYN101', title: 'Synthetic course', term: '1', academicYear: '2569',
+      semesterMax: 10, active: true });
+    record('Classrooms', 'room', { name: 'Synthetic room', active: true });
+    change('roster.import', { courseId: 'course', rows: [{ id: '0007', classroomId: 'room', number: 1,
+      fullName: 'Synthetic student' }] });
     record('Assessments', 'assessment', { courseId: 'course', chapterId: null, title: 'Synthetic assessment',
       category: 'midterm', rawMax: 10, weightedMax: 10, sortOrder: 1, active: true });
     const write = { revision, operationId: 'gas-diagnostic-score', pendingOnly: false, confirmed: true,
@@ -86,11 +89,11 @@ export function diagnose(store, key, salt) {
       .error?.code === 'VERSION_CONFLICT', 'conflicting score version');
     change('portal.set', { enabled: true });
     const lookup = success('student.lookup', { studentId: '0007' });
-    check(lookup.student.id === '0007' && lookup.result.earned === 0 &&
+    check(lookup.student.id === '0007' && lookup.courses.length === 1 && lookup.courses[0].result.earned === 0 &&
       !JSON.stringify(lookup).includes('Synthetic internal note') && !hasOwn(lookup.student, 'fullName'), 'public allowlist');
     change('scores.save', { pendingOnly: false, confirmed: true,
       entries: [{ ...write.entries[0], rawScore: null, status: 'pending', expectedVersion: 1 }] });
-    check(success('student.lookup', { studentId: '0007' }).result.earned === null, 'blank versus zero');
+    check(success('student.lookup', { studentId: '0007' }).courses[0].result.earned === null, 'blank versus zero');
     change('portal.set', { enabled: false });
     check(request('student.lookup', { studentId: '0007' }).error?.code === 'PORTAL_CLOSED', 'final Portal state');
     return { schemaTabs: tabs.length, verifyMs, deriveMs, syntheticChecksPassed: true };

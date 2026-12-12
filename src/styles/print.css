@@ -1,0 +1,111 @@
+/* print.css — D022 CSS architecture (UI04-06c, spec §1.11). Printed pages are white with black text
+ * in both modes: no gradient, glass, glow, shadow or animation; header, menus, footer and skip link
+ * are hidden to save ink; page buttons still print (owner default). Colours go through the same
+ * --kt-* tokens: the light-mode accents are reused because they are readable on white. */
+@media print {
+  html[data-bs-theme] {
+    color-scheme: light;
+    --kt-bg: #ffffff;
+    --kt-bg-rgb: 255, 255, 255;
+    --kt-bg-image: none;
+    --kt-surface-glass: #ffffff;
+    --kt-surface-glass-fallback: #ffffff;
+    --kt-surface: #ffffff;
+    --kt-surface-raised: #ffffff;
+    --kt-surface-option: #ffffff;
+    --kt-border-subtle: rgba(0, 0, 0, 0.3);
+    --kt-border-control: #555555;
+    --kt-row-hover: transparent;
+    --kt-skeleton: #dddddd;
+    --kt-on-accent: #ffffff;
+    --kt-text: #000000;
+    --kt-text-rgb: 0, 0, 0;
+    --kt-text-strong: #000000;
+    --kt-text-strong-rgb: 0, 0, 0;
+    --kt-text-muted: #333333;
+    --kt-text-muted-rgb: 51, 51, 51;
+    --kt-cyan: #00666f;
+    --kt-cyan-rgb: 0, 102, 111;
+    --kt-gold: #7a5a00;
+    --kt-gold-rgb: 122, 90, 0;
+    --kt-pink: #a3007a;
+    --kt-pink-rgb: 163, 0, 122;
+    --kt-red: #b3141b;
+    --kt-red-rgb: 179, 20, 27;
+    --kt-red-text: #b3141b;
+    --kt-violet: #7b22c4;
+    --kt-violet-rgb: 123, 34, 196;
+    --kt-violet-text: #7b22c4;
+    --kt-violet-text-rgb: 123, 34, 196;
+    --kt-green: #0a7046;
+    --kt-green-rgb: 10, 112, 70;
+    --kt-orange: #9a4a00;
+    --kt-orange-rgb: 154, 74, 0;
+    --kt-shadow-card: none;
+    --kt-glow-cyan: none;
+    --kt-glow-gold: none;
+    --kt-glow-red: none;
+    --kt-text-glow-cyan: none;
+    --kt-text-glow-gold: none;
+    --kt-sticky-shadow: none;
+  }
+
+  .skip-link,
+  .app-header,
+  .app-footer,
+  .app-teacher-menu,
+  #app-mobile-menu,
+  .app-mobile-menu-toggle,
+  .kt-overlay-fullscreen,
+  .kt-overlay-content,
+  .kt-topbar-progress,
+  .kt-loading-ui {
+    display: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    text-shadow: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .app-shell {
+    background-image: none !important;
+  }
+
+  .app-btn--primary,
+  .app-btn--luxury {
+    background-image: none;
+  }
+
+  .app-main {
+    padding-top: 0;
+  }
+
+  /* Dense tables: print in full, sticky columns back in flow, rows kept whole. */
+  .table-scroll-x {
+    overflow: visible;
+  }
+
+  .score-grid-table thead th,
+  .score-sticky-col,
+  .score-sticky-actions {
+    position: static !important;
+  }
+
+  tr,
+  .app-card .status-badge {
+    break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

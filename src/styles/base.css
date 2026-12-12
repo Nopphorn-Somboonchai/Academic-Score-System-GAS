@@ -1,0 +1,79 @@
+/* base.css — D022 CSS architecture (UI02 proposal §14). Element defaults, skip link and focus indicator.
+ * Split from main.css in UI04-01 (refactor-only: rule text and order preserved). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--kt-bg);
+  color: var(--kt-text);
+  font-family: var(--kt-font-body);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--kt-bg);
+  color: var(--kt-text);
+  font-family: var(--kt-font-body);
+  font-style: normal;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--kt-text-strong);
+  font-weight: 600;
+  font-style: normal;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* Native choice controls follow the accent (spec §6.2) */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--kt-cyan);
+}
+
+/* Native dropdown list follows the theme (spec §1.4) */
+select option {
+  background-color: var(--kt-surface-option);
+  color: var(--kt-text);
+}
+
+/* Accessible skip link */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: var(--space-4);
+  z-index: 1050;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--kt-cyan);
+  background-color: var(--kt-surface-raised);
+  color: var(--kt-text-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: var(--space-3);
+}
+
+/* Consistent high-contrast focus indicator */
+:focus-visible {
+  outline: 2px solid var(--kt-cyan);
+  outline-offset: 2px;
+}

@@ -1,32 +1,26 @@
 <!doctype html>
 <html lang="th" data-bs-theme="light">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
-  <meta name="description" content="ระบบตรวจสอบคะแนนสำหรับนักเรียนและพื้นที่จัดการคะแนนสำหรับครู">
-  <title>ระบบคะแนนวิชาฟิสิกส์</title>
-</head>
-<body>
-  <a class="visually-hidden-focusable" href="#content">ข้ามไปยังเนื้อหา</a>
-  <header class="site-header">
-    <div class="app-shell header-content">
-      <a class="brand" href="#/">ระบบคะแนนวิชาฟิสิกส์</a>
-      <nav aria-label="เมนูหลัก">
-        <a href="#/" data-route="/">นักเรียน</a>
-        <a href="#/admin" data-route="/admin">ครูผู้สอน</a>
-        <button type="button" id="theme" class="quiet" aria-pressed="false">โหมดกลางคืน</button>
-      </nav>
-    </div>
-  </header>
-  <main class="app-shell" id="content" tabindex="-1">
-    <div id="progress" class="work-progress" hidden>
-      <progress aria-label="ความคืบหน้า"></progress>
-    </div>
-    <p id="status" role="status" aria-live="polite"></p>
-    <div id="route"></div>
-  </main>
-  <footer class="app-shell site-footer">© Since 2026 PHYSICS M.6 · By Mr. Nopphorn Somboonchai</footer>
-  <script type="module" src="/src/main.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <meta name="description" content="ระบบจัดการคะแนนรายวิชาสำหรับครู และระบบตรวจสอบคะแนนสำหรับนักเรียน">
+    <meta name="theme-color" content="#ffffff">
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16' fill='%23111111'/%3E%3Crect x='9' y='17' width='4' height='7' rx='2' fill='%23e4f2b5'/%3E%3Crect x='14' y='12' width='4' height='12' rx='2' fill='%23ece6fb'/%3E%3Crect x='19' y='8' width='4' height='16' rx='2' fill='%23ffffff'/%3E%3C/svg%3E"
+    >
+    <title>ระบบจัดการคะแนนรายวิชา</title>
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#app-main">ข้ามไปยังเนื้อหาหลัก</a>
+    <div id="app" class="app-shell"></div>
+    <noscript>
+      <main class="container py-4">
+        <p>กรุณาเปิดใช้งาน JavaScript เพื่อใช้งานระบบจัดการคะแนนรายวิชา</p>
+      </main>
+    </noscript>
+  </body>
 </html>

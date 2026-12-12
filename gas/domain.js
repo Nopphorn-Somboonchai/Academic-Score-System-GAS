@@ -13,6 +13,7 @@ export const statuses = ['pending', 'graded', 'missing', 'absent', 'exempt', 're
 export const roundingModes = ['none', 'display_2dp', 'round_half_up_2dp', 'round_half_up_int'];
 export const missingPolicies = ['pending_review', 'block_final_grade', 'zero_at_final'];
 export const exemptPolicies = ['exclude_max', 'scale_to_semester_max'];
+export const exportFormats = ['xlsx', 'csv'];
 export const exportFields = ['id', 'number', 'fullName', 'classroom', 'earned', 'assessedMax', 'grade'];
 export const isExportField = (field, db) => {
   if (exportFields.includes(field)) return true;
@@ -28,13 +29,13 @@ export const exact = (value, fields) => isObject(value) && Object.keys(value).le
   fields.every(field => hasOwn(value, field));
 
 const entityFields = {
-  Courses: ['title', 'term', 'academicYear', 'semesterMax', 'active'],
-  Classrooms: ['courseId', 'name', 'active'],
+  Courses: ['subjectCode', 'title', 'term', 'academicYear', 'semesterMax', 'active'],
+  Classrooms: ['name', 'active'],
   Students: ['classroomId', 'number', 'fullName', 'active'],
   Chapters: ['courseId', 'title', 'sortOrder', 'active'],
   Assessments: ['courseId', 'chapterId', 'title', 'category', 'rawMax', 'weightedMax', 'sortOrder', 'active'],
   GradingPolicy: ['rounding', 'missingPolicy', 'exemptPolicy', 'bands', 'confirmed'],
-  ExportPresets: ['name', 'fields'],
+  ExportPresets: ['courseId', 'name', 'format', 'splitRooms', 'columns'],
 };
 export const editable = Object.keys(entityFields);
 const ordered = n => Number.isSafeInteger(n) && n >= 0 && n <= 9999;
@@ -55,10 +56,10 @@ export function validEntity(tab, id, fields, db) {
   const course = hasOwn(fields, 'courseId') && find(db, 'Courses', fields.courseId);
   switch (tab) {
     case 'Courses':
-      return label(fields.title) && label(fields.term, 20) && label(fields.academicYear, 10) &&
-        number(fields.semesterMax) && fields.semesterMax > 0;
+      return label(fields.subjectCode, 20) && label(fields.title) && label(fields.term, 20) &&
+        label(fields.academicYear, 10) && number(fields.semesterMax) && fields.semesterMax > 0;
     case 'Classrooms':
-      return Boolean(course) && label(fields.name);
+      return label(fields.name);
     case 'Students':
       return Boolean(find(db, 'Classrooms', fields.classroomId)) && ordered(fields.number) &&
         fields.number > 0 && label(fields.fullName);
@@ -78,9 +79,11 @@ export function validEntity(tab, id, fields, db) {
         bool(fields.confirmed) && bandsValid(fields.bands, owner.semesterMax, fields.confirmed);
     }
     case 'ExportPresets':
-      return label(fields.name) && Array.isArray(fields.fields) && fields.fields.length > 0 &&
-        fields.fields.every(field => isExportField(field, db)) &&
-        new Set(fields.fields).size === fields.fields.length;
+      return Boolean(course) && label(fields.name, 80) && exportFormats.includes(fields.format) &&
+        bool(fields.splitRooms) && (fields.format === 'xlsx' || !fields.splitRooms) &&
+        Array.isArray(fields.columns) && fields.columns.length > 0 && fields.columns.length <= 200 &&
+        fields.columns.every(column => exact(column, ['fieldId', 'variant', 'label']) && label(column.fieldId, 120) &&
+          label(column.variant, 40) && (column.label === '' || label(column.label, 80)));
   }
 }
 
@@ -93,20 +96,43 @@ export function validGate(row) {
     bool(row.portalEnabled) && bool(row.restoring) && version(row.version);
 }
 
-export const courseByStudent = (db, student) => find(db, 'Classrooms', student.classroomId)?.courseId;
+export const maxEnrollments = 12;
+export const enrollmentOf = (student, courseId) => student?.enrollments?.find(entry => entry.courseId === courseId);
+export const validConfirmation = value => value === null ||
+  (exact(value, ['grade', 'effectiveScore', 'fingerprint', 'at']) && typeof value.grade === 'string' &&
+    Number.isFinite(value.effectiveScore) && typeof value.fingerprint === 'string' && Number.isFinite(value.at));
+export function validEnrollments(value, db) {
+  return Array.isArray(value) && value.length <= maxEnrollments &&
+    new Set(value.map(entry => entry?.courseId)).size === value.length &&
+    value.every(entry => exact(entry, ['courseId', 'active', 'confirmation']) && bool(entry.active) &&
+      Boolean(find(db, 'Courses', entry.courseId)) && validConfirmation(entry.confirmation));
+}
 export const scoreKey = (studentId, assessmentId) => studentId + ':' + assessmentId;
 export function validScore(db, row) {
   const student = find(db, 'Students', row.studentId);
   const assessment = find(db, 'Assessments', row.assessmentId);
-  return Boolean(student && assessment) && courseByStudent(db, student) === assessment.courseId &&
+  return Boolean(student && assessment) && Boolean(enrollmentOf(student, assessment.courseId)) &&
     row.id === scoreKey(row.studentId, row.assessmentId) && statuses.includes(row.status) &&
     (row.status === 'graded' ? number(row.rawScore) && row.rawScore <= assessment.rawMax : row.rawScore === null) &&
     note(row.privateNote);
 }
 
+const scoreIndexes = new WeakMap();
+function scoresOf(db, studentId) {
+  let index = scoreIndexes.get(db.Scores);
+  if (!index) {
+    index = new Map();
+    for (const row of db.Scores) {
+      if (!index.has(row.studentId)) index.set(row.studentId, []);
+      index.get(row.studentId).push(row);
+    }
+    scoreIndexes.set(db.Scores, index);
+  }
+  return index.get(studentId) ?? [];
+}
+
 export function summarize(db, student, courseId) {
-  const byAssessment = new Map(db.Scores.filter(row => row.studentId === student.id)
-    .map(row => [row.assessmentId, row]));
+  const byAssessment = new Map(scoresOf(db, student.id).map(row => [row.assessmentId, row]));
   const items = db.Assessments.filter(row => row.active && row.courseId === courseId)
     .sort((left, right) => left.sortOrder - right.sortOrder || left.id.localeCompare(right.id))
     .map(assessment => {

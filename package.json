@@ -7,12 +7,17 @@
     "dev": "vite --mode local-poc",
     "build": "vite build",
     "build:gas": "vite build --config gas/vite.config.js",
-    "test": "node --test tests/contracts.test.js tests/application.test.js tests/sheets-store.test.js tests/gas-compat.test.js",
+    "test": "node --test tests/contracts.test.js tests/application.test.js tests/sheets-store.test.js tests/seed.test.js tests/gas-compat.test.js \"tests/unit/*.test.js\"",
     "test:browser": "playwright test"
   },
   "dependencies": {
+    "@fontsource/inter": "5.3.1",
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "@fontsource/sarabun": "5.3.0",
     "@noble/hashes": "2.5.0",
-    "bootstrap": "5.3.9"
+    "bootstrap": "5.3.9",
+    "chart.js": "4.6.2",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

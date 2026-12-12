@@ -1,0 +1,259 @@
+/* design.css — GAS-D027–D034 design layer, loaded after the ported stylesheets.
+ * Monochrome chrome (ink on white), pastel color blocks, pill buttons, flat hairline cards,
+ * no gradient, glow or glass. Colors resolve through tokens.css so day and night share these rules. */
+
+body {
+  background-color: var(--kt-bg);
+  background-image: none;
+  font-family: var(--kt-font-body);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  font-kerning: normal;
+}
+
+h1,
+h2,
+h3,
+.app-page-title,
+.app-section-title {
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--kt-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Header and footer: hairline separated, no glass */
+.app-header {
+  background-color: var(--kt-surface);
+  border-bottom: 1px solid var(--kt-border-subtle);
+  box-shadow: none;
+}
+
+.app-shell[data-zone="P"] .app-header,
+.app-shell[data-zone="T"] .app-header,
+.app-shell[data-zone="P"] .student-lookup-card,
+.app-shell[data-zone="P"] .student-hero-card {
+  background-color: var(--kt-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.app-brand-mark {
+  border-radius: var(--radius-pill);
+  background-color: var(--kt-block-ink);
+  border-color: var(--kt-block-ink);
+  color: var(--kt-bg);
+}
+
+.app-brand-wordmark {
+  font-family: var(--kt-font-mono);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.app-brand-wordmark-accent {
+  color: inherit;
+  font-weight: 700;
+}
+
+.kt-eyebrow,
+.login-kicker,
+.privacy-kicker,
+.student-lookup-kicker {
+  font-family: var(--kt-font-mono);
+  letter-spacing: 0.06em;
+}
+
+/* Cards: flat, hairline border, generous radius */
+.app-card {
+  border-radius: var(--radius-md);
+  border-color: var(--kt-border-subtle);
+  box-shadow: none;
+}
+
+/* Buttons: pill only (Figma analysis "rounded.pill"); primary is solid ink, secondary is white with a hairline */
+.app-btn {
+  border-radius: var(--radius-pill);
+  padding-inline: 1.125rem;
+  background-image: none;
+  font-weight: 600;
+}
+
+.app-btn--sm {
+  border-radius: var(--radius-pill);
+}
+
+.app-btn--primary,
+.app-btn--luxury {
+  background-color: var(--kt-block-ink);
+  background-image: none;
+  border-color: var(--kt-block-ink);
+  color: var(--kt-bg);
+}
+
+.app-btn--primary:hover:not(:disabled),
+.app-btn--luxury:hover:not(:disabled) {
+  background-color: rgba(var(--kt-cyan-rgb), 0.82);
+  border-color: transparent;
+  color: var(--kt-bg);
+  box-shadow: none;
+}
+
+.app-btn--secondary {
+  background-color: var(--kt-surface);
+  border-color: var(--kt-border-control);
+  color: var(--kt-text);
+}
+
+.app-btn--secondary:hover:not(:disabled) {
+  background-color: var(--kt-block-lilac);
+  border-color: var(--kt-border-control);
+  color: var(--kt-text-strong);
+}
+
+.app-btn--danger:hover:not(:disabled) {
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .app-btn--primary:hover:not(:disabled):not([aria-disabled="true"]),
+  .app-btn--luxury:hover:not(:disabled):not([aria-disabled="true"]),
+  .app-btn--danger:hover:not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
+  }
+}
+
+.app-btn:disabled,
+.app-btn[aria-disabled="true"] {
+  opacity: 0.5;
+}
+
+/* Inputs: 8px radius, hairline */
+.app-input,
+.form-control.app-input,
+.form-select.app-input {
+  border-radius: var(--radius-sm);
+}
+
+/* Status badges: pastel pills */
+.status-badge {
+  border-radius: var(--radius-pill);
+}
+
+/* Pastel color blocks: student lookup (lime), selection and summaries (lilac) */
+.student-lookup-card,
+.app-shell[data-zone="P"] .student-lookup-card {
+  background-color: var(--kt-block-lime);
+  border-color: transparent;
+  border-radius: var(--radius-lg);
+}
+
+.student-hero-card,
+.app-shell[data-zone="P"] .student-hero-card {
+  background-color: var(--kt-block-lilac);
+  border-color: transparent;
+  border-radius: var(--radius-lg);
+}
+
+.student-hero-score,
+.dashboard-kpi-value {
+  text-shadow: none;
+  color: var(--kt-text-strong);
+}
+
+.dashboard-kpi-card {
+  background-color: var(--kt-block-lilac);
+  border-color: transparent;
+}
+
+.dashboard-kpi-card--success {
+  background-color: var(--kt-block-lime);
+}
+
+.dashboard-kpi-card--warning {
+  background-color: var(--kt-block-cream);
+}
+
+.dashboard-kpi-card--info {
+  background-color: var(--kt-block-mint);
+}
+
+.login-card,
+.privacy-card {
+  border-radius: var(--radius-lg);
+}
+
+.student-progress-fill {
+  background-image: none;
+  background-color: var(--kt-block-ink);
+}
+
+/* Teacher navigation: selected item uses the lilac block */
+.app-subnav-link[aria-current="page"],
+.app-subnav-link.active {
+  background-color: var(--kt-block-lilac);
+  color: var(--kt-text-strong);
+  box-shadow: none;
+}
+
+/* Tables keep the compact workbench density (GAS-D034); numbers use tabular figures */
+.app-table,
+.score-grid-table {
+  font-variant-numeric: tabular-nums;
+}
+
+.app-num {
+  font-family: var(--kt-font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Course switcher in the teacher header */
+.app-course-switcher {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.app-course-select {
+  min-height: 44px;
+  max-width: min(22rem, 60vw);
+  border-radius: var(--radius-pill);
+  padding-inline: 1rem 2.25rem;
+  font-weight: 600;
+  background-color: var(--kt-surface);
+}
+
+/* Student portal: one pill per enrolled course */
+.student-course-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.student-course-tab {
+  white-space: normal;
+  text-align: start;
+}
+
+.student-course-tab[aria-pressed="true"] {
+  cursor: default;
+}
+
+/* Settings and grade confirmation panels */
+[data-role="grade-confirm-panel"] .app-table td,
+[data-role="enroll-panel"] .app-table td {
+  vertical-align: middle;
+}
+
+@media (max-width: 575.98px) {
+  .app-course-select {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .app-course-switcher {
+    width: 100%;
+  }
+}

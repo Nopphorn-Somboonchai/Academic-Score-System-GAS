@@ -54,6 +54,13 @@
 | GAS-OD05 | Database Contract: ยอมรับข้อเสนอ 10 Tabs, Single Score, Atomic Batch เท่าที่จำเป็น และ Backup Format ใหม่ โดยไม่เพิ่ม Migration Engine |
 | GAS-OD06 | Audit Acceptance: ยอมรับผล GAS-00 เป็น PASS WITH NOTES และอนุมัติให้ปิด Phase โดยไม่ Audit ซ้ำ |
 | GAS-OD07 | Next Phase Authorization: อนุมัติให้จัดทำ OWNER DIRECTIVE สำหรับ GAS-01 Foundation & API Proof of Concept แบบจำกัด Scope โดยยังไม่อนุญาตให้เริ่ม GAS-02 หรือ Production |
+| GAS-OD08 | GAS-03 Re-audit (11 ธันวาคม 2569): คง Backend `gas/` และสร้าง Frontend ใหม่โดยย้ายโค้ดจาก Baseline ไม่ reverse engineer จากภาพหน้าจอ แผนรายไฟล์อยู่ใน audit/gas-03-reaudit/PORTING-PLAN.md |
+| GAS-OD09 | อนุญาตให้คัดลอกโค้ดจาก Physics-Score-System เข้า Repository นี้ โดยตรวจทุกไฟล์ว่าไม่มี Config, key, อีเมล หรือข้อมูลจริงติดมา |
+| GAS-OD10 | Dependencies ฝั่ง Frontend: `chart.js` 4.6.2, `xlsx` 0.20.3 จาก cdn.sheetjs.com และ `@fontsource` (Sarabun, Inter, JetBrains Mono) โหลด chart.js และ xlsx เฉพาะเมื่อใช้งาน |
+| GAS-OD11 | ใช้ E2E specs ของระบบเดิม ปรับตาม Owner Decisions เป็นเกณฑ์ตรวจรับ GAS-03 |
+| GAS-OD12 | ครู 1 คนสอนหลายรายวิชา ทุกรายวิชามีรหัสวิชาและชื่อวิชา รหัสวิชาซ้ำข้ามภาคเรียนได้ |
+| GAS-OD13 | นักเรียน 1 คนลงทะเบียนได้หลายรายวิชา (Students.enrollments, ห้องเป็นห้องประจำ, ยังคง 10 แท็บ) Student Portal ON/OFF และ Backup/Restore เป็นของทั้งระบบ Backup ใช้ schemaVersion 2 |
+| GAS-OD14 | ขนาดระบบ: สูงสุด 4 รายวิชา ไม่เกิน 150 คนต่อวิชา รวมไม่เกิน 200 คน แทนตัวเลข 150 คนใน GAS-D007 การแก้ Backend B1–B9 ตามแผนได้รับอนุมัติ |
 
 ## Design reference
 

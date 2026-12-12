@@ -1,0 +1,67 @@
+/* bootstrap-theme.css — D022 CSS architecture (UI02 proposal §14).
+ * Maps Bootstrap 5.3 color-mode variables to --kt-* tokens for both themes.
+ * Applies only where data-bs-theme is set (dark by default from UI04-03; light via the UI04-05 toggle). */
+[data-bs-theme="dark"],
+[data-bs-theme="light"] {
+  --bs-body-bg: var(--kt-bg);
+  --bs-body-bg-rgb: var(--kt-bg-rgb);
+  --bs-body-color: var(--kt-text);
+  --bs-body-color-rgb: var(--kt-text-rgb);
+  --bs-emphasis-color: var(--kt-text-strong);
+  --bs-emphasis-color-rgb: var(--kt-text-strong-rgb);
+  --bs-heading-color: var(--kt-text-strong);
+  --bs-secondary-color: var(--kt-text-muted);
+  --bs-secondary-bg: var(--kt-surface-raised);
+  --bs-tertiary-color: var(--kt-text-muted);
+  --bs-tertiary-bg: var(--kt-surface);
+  --bs-border-color: var(--kt-border-control);
+  --bs-border-color-translucent: var(--kt-border-subtle);
+  --bs-link-color: var(--kt-cyan);
+  --bs-link-color-rgb: var(--kt-cyan-rgb);
+  --bs-link-hover-color: var(--kt-cyan);
+  --bs-link-hover-color-rgb: var(--kt-cyan-rgb);
+  --bs-code-color: var(--kt-violet-text);
+  --bs-highlight-color: var(--kt-text-strong);
+  --bs-highlight-bg: rgba(var(--kt-gold-rgb), 0.25);
+  --bs-focus-ring-color: rgba(var(--kt-cyan-rgb), 0.25);
+
+  /* Semantic colors keep their meaning: primary/info = cyan, success = green, warning = orange, danger = red */
+  --bs-primary: var(--kt-cyan);
+  --bs-primary-rgb: var(--kt-cyan-rgb);
+  --bs-info: var(--kt-cyan);
+  --bs-info-rgb: var(--kt-cyan-rgb);
+  --bs-success: var(--kt-green);
+  --bs-success-rgb: var(--kt-green-rgb);
+  --bs-warning: var(--kt-orange);
+  --bs-warning-rgb: var(--kt-orange-rgb);
+  --bs-danger: var(--kt-red);
+  --bs-danger-rgb: var(--kt-red-rgb);
+
+  --bs-primary-text-emphasis: var(--kt-cyan);
+  --bs-info-text-emphasis: var(--kt-cyan);
+  --bs-success-text-emphasis: var(--kt-green);
+  --bs-warning-text-emphasis: var(--kt-orange);
+  --bs-danger-text-emphasis: var(--kt-red-text);
+
+  --bs-primary-bg-subtle: rgba(var(--kt-cyan-rgb), var(--kt-tint-alpha));
+  --bs-info-bg-subtle: rgba(var(--kt-cyan-rgb), var(--kt-tint-alpha));
+  --bs-success-bg-subtle: rgba(var(--kt-green-rgb), var(--kt-tint-alpha));
+  --bs-warning-bg-subtle: rgba(var(--kt-orange-rgb), var(--kt-tint-alpha));
+  --bs-danger-bg-subtle: rgba(var(--kt-red-rgb), var(--kt-tint-alpha));
+
+  --bs-primary-border-subtle: var(--kt-cyan);
+  --bs-info-border-subtle: var(--kt-cyan);
+  --bs-success-border-subtle: var(--kt-green);
+  --bs-warning-border-subtle: var(--kt-orange);
+  --bs-danger-border-subtle: var(--kt-red);
+
+  --bs-form-valid-color: var(--kt-green);
+  --bs-form-valid-border-color: var(--kt-green);
+  --bs-form-invalid-color: var(--kt-red-text);
+  --bs-form-invalid-border-color: var(--kt-red);
+}
+
+/* Bootstrap sets color-scheme only for dark; make native controls/scrollbars follow the light theme too. */
+[data-bs-theme="light"] {
+  color-scheme: light;
+}

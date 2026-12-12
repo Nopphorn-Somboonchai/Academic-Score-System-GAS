@@ -1,0 +1,173 @@
+/* tokens.css — design tokens, the single source of values (GAS-D033).
+ * Palette and type follow DESIGN.md / GAS-D027–D032: monochrome core, pastel blocks, no neon, glow or glass.
+ * The --kt-* names are kept from the ported stylesheets so every rule resolves through these values. */
+
+:root {
+  /* Colors: --kt-* below (legacy --color-* palette removed in UI04-03) */
+
+  /* Spacing scale (4 / 8 / 12 / 16 / 24 / 32px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Radius & elevation */
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --transition-ui: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Align Bootstrap 5 variables with design tokens (colors: bootstrap-theme.css) */
+  --bs-body-font-family: var(--kt-font-body);
+  --bs-border-radius: var(--radius-sm);
+}
+
+/* Day mode is the default (GAS-D032). Accent names are historical: --kt-cyan is the primary ink,
+ * --kt-gold/--kt-violet/--kt-green/--kt-red/--kt-orange are text-safe semantic tones (WCAG AA on surface). */
+:root,
+[data-bs-theme="light"] {
+  --kt-bg: #ffffff;
+  --kt-bg-rgb: 255, 255, 255;
+  --kt-bg-image: none;
+  --kt-surface-glass: #ffffff;
+  --kt-surface-glass-fallback: #ffffff;
+  --kt-surface: #ffffff;
+  --kt-surface-raised: #f5f5f0;
+  --kt-surface-option: #ffffff;
+  --kt-border-subtle: #e2e2db;
+  --kt-border-control: #85867d;
+  --kt-row-hover: #f5f5f0;
+  --kt-skeleton: #ebebe4;
+  --kt-on-accent: #ffffff;
+  --kt-text: #171713;
+  --kt-text-rgb: 23, 23, 19;
+  --kt-text-strong: #000000;
+  --kt-text-strong-rgb: 0, 0, 0;
+  --kt-text-muted: #5b5c54;
+  --kt-text-muted-rgb: 91, 92, 84;
+
+  --kt-cyan: #171713;
+  --kt-cyan-rgb: 23, 23, 19;
+  --kt-gold: #4c6113;
+  --kt-gold-rgb: 76, 97, 19;
+  --kt-pink: #8a2a62;
+  --kt-pink-rgb: 138, 42, 98;
+  --kt-red: #a3203f;
+  --kt-red-rgb: 163, 32, 63;
+  --kt-red-text: #982345;
+  --kt-violet: #5b3fa0;
+  --kt-violet-rgb: 91, 63, 160;
+  --kt-violet-text: #5b3fa0;
+  --kt-violet-text-rgb: 91, 63, 160;
+  --kt-green: #2f6b1f;
+  --kt-green-rgb: 47, 107, 31;
+  --kt-orange: #8a4b00;
+  --kt-orange-rgb: 138, 75, 0;
+
+  /* Pastel color blocks (Figma-design-analysis.md: lime, lilac, cream, mint, pink) */
+  --kt-block-lime: #e5f0b9;
+  --kt-block-lilac: #eee9fa;
+  --kt-block-cream: #f7f1dd;
+  --kt-block-mint: #dcf0e4;
+  --kt-block-pink: #fbe3ec;
+  --kt-block-ink: #171713;
+  --kt-focus-ring: #4c6113;
+
+  --kt-tint-alpha: 0.1;
+
+  /* Flat surfaces: no shadows, glow or text glow */
+  --kt-shadow-card: none;
+  --kt-glow-cyan: none;
+  --kt-glow-gold: none;
+  --kt-glow-red: none;
+  --kt-text-glow-cyan: none;
+  --kt-text-glow-gold: none;
+  --kt-sticky-shadow: 4px 0 6px rgba(23, 23, 19, 0.08);
+
+  --kt-check-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+  --kt-radio-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23fff'/%3e%3c/svg%3e");
+}
+
+/* Night mode: the same monochrome system inverted, pastel blocks become muted dark tints. */
+[data-bs-theme="dark"] {
+  --kt-bg: #121311;
+  --kt-bg-rgb: 18, 19, 17;
+  --kt-bg-image: none;
+  --kt-surface-glass: #1b1c19;
+  --kt-surface-glass-fallback: #1b1c19;
+  --kt-surface: #1b1c19;
+  --kt-surface-raised: #24251f;
+  --kt-surface-option: #1b1c19;
+  --kt-border-subtle: #36382f;
+  --kt-border-control: #8c8e84;
+  --kt-row-hover: #24251f;
+  --kt-skeleton: #2c2d27;
+  --kt-on-accent: #121311;
+  --kt-text: #ecece4;
+  --kt-text-rgb: 236, 236, 228;
+  --kt-text-strong: #ffffff;
+  --kt-text-strong-rgb: 255, 255, 255;
+  --kt-text-muted: #b8b9ae;
+  --kt-text-muted-rgb: 184, 185, 174;
+
+  --kt-cyan: #f5f5ec;
+  --kt-cyan-rgb: 245, 245, 236;
+  --kt-gold: #d7e89a;
+  --kt-gold-rgb: 215, 232, 154;
+  --kt-pink: #f4a6c8;
+  --kt-pink-rgb: 244, 166, 200;
+  --kt-red: #ff9fb6;
+  --kt-red-rgb: 255, 159, 182;
+  --kt-red-text: #ffb2c7;
+  --kt-violet: #c9b8f5;
+  --kt-violet-rgb: 201, 184, 245;
+  --kt-violet-text: #d4c6f8;
+  --kt-violet-text-rgb: 212, 198, 248;
+  --kt-green: #a8dc8e;
+  --kt-green-rgb: 168, 220, 142;
+  --kt-orange: #ffc27a;
+  --kt-orange-rgb: 255, 194, 122;
+
+  --kt-block-lime: #2c3220;
+  --kt-block-lilac: #2a2735;
+  --kt-block-cream: #302d22;
+  --kt-block-mint: #1f2e27;
+  --kt-block-pink: #35252c;
+  --kt-block-ink: #f5f5ec;
+  --kt-focus-ring: #e5f0b9;
+
+  --kt-tint-alpha: 0.14;
+
+  --kt-shadow-card: none;
+  --kt-glow-cyan: none;
+  --kt-glow-gold: none;
+  --kt-glow-red: none;
+  --kt-text-glow-cyan: none;
+  --kt-text-glow-gold: none;
+  --kt-sticky-shadow: 4px 0 6px rgba(0, 0, 0, 0.35);
+
+  --kt-check-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23121311' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+  --kt-radio-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23121311'/%3e%3c/svg%3e");
+}
+
+/* Theme-independent tokens (GAS-D029: Sarabun for Thai, Inter for Latin and numbers, JetBrains Mono for labels) */
+:root {
+  --kt-font-body: "Sarabun", "Inter", "Leelawadee UI", system-ui, sans-serif;
+  --kt-font-display: "Inter", "Sarabun", "Leelawadee UI", system-ui, sans-serif;
+  --kt-font-thai: "Sarabun", "Leelawadee UI", system-ui, sans-serif;
+  --kt-font-num: "Inter", "Sarabun", "Leelawadee UI", system-ui, sans-serif;
+  --kt-font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --kt-fs-display: 2.25rem;
+  --kt-fs-h1: 1.875rem;
+  --kt-fs-h2: 1.5rem;
+  --kt-fs-h3: 1.25rem;
+  --kt-fs-body: 1rem;
+  --kt-fs-small: 0.875rem;
+  --kt-fs-eyebrow: 0.75rem;
+  --kt-radius-sm: 8px;
+  --kt-radius-md: 16px;
+  --kt-glass-blur: none;
+}

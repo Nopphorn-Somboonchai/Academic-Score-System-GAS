@@ -9,3 +9,7 @@ test-results/
 *.log
 coverage/
 secrets/
+audit/*
+!audit/gas-03-reaudit/
+audit/gas-03-reaudit/*
+!audit/gas-03-reaudit/PORTING-PLAN.md

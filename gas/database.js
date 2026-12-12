@@ -3,6 +3,8 @@ export const tabs = Object.freeze([
   'Scores', 'GradingPolicy', 'ExportPresets', 'AuditLogs',
 ]);
 export const headers = ['id', 'record'];
+export const recentReceipts = 500;
+
 export const initialDatabase = () => ({
   ...Object.fromEntries(tabs.map(tab => [tab, []])),
   Settings: [{ id: 'system', schoolName: '', portalEnabled: false, restoring: false, version: 0 }],
@@ -12,8 +14,12 @@ export function decodeRows(values, tab) {
   if (values?.[0]?.[0] !== headers[0] || values[0][1] !== headers[1]) {
     throw new Error('Missing schema: ' + tab);
   }
+  return decodeRecords(values.slice(1), tab);
+}
+
+function decodeRecords(values, tab, skipBlank = false) {
   const seen = new Set();
-  return values.slice(1).map(([id, entry]) => {
+  return values.filter(row => !skipBlank || row?.[0] !== undefined && row[0] !== '').map(([id, entry]) => {
     const row = JSON.parse(entry);
     if (typeof id !== 'string' || !id || seen.has(id) || !row || row.id !== id) {
       throw new Error('Invalid row: ' + tab);
@@ -24,6 +30,7 @@ export function decodeRows(values, tab) {
 }
 
 const cell = stringValue => ({ userEnteredValue: { stringValue } });
+const recordCells = record => ({ values: [cell(record.id), cell(JSON.stringify(record))] });
 export function sheetUpdates(sheetId, before, after) {
   const requests = [];
   for (let index = 0; index < Math.max(before.length, after.length); index++) {
@@ -32,7 +39,7 @@ export function sheetUpdates(sheetId, before, after) {
     requests.push({
       updateCells: {
         start: { sheetId, rowIndex: index + 1, columnIndex: 0 },
-        rows: [{ values: record ? [cell(record.id), cell(JSON.stringify(record))] : [{}, {}] }],
+        rows: [record ? recordCells(record) : { values: [{}, {}] }],
         fields: 'userEnteredValue',
       },
     });
@@ -57,9 +64,22 @@ export function createSheetStore(sheets, spreadsheetId) {
         tab, decodeRows(result.valueRanges[index]?.values, tab),
       ]));
     },
-    commit(before, after) {
+    // Reads only the last rows of an append-only tab, so receipts do not slow every request as they grow.
+    recent(tab, count) {
+      const sheet = properties().find(item => item.title === tab);
+      if (!sheet) throw new Error('Missing schema: ' + tab);
+      const last = sheet.gridProperties.rowCount;
+      if (last < 2) return [];
+      const first = Math.max(2, last - count + 1);
+      const result = sheets.Spreadsheets.Values.get(spreadsheetId, tab + '!A' + first + ':B' + last, {
+        valueRenderOption: 'UNFORMATTED_VALUE',
+      });
+      return decodeRecords(result.values ?? [], tab, true).slice(-count);
+    },
+    commit(before, after, appended = {}) {
       const changed = Object.keys(after).filter(tab => JSON.stringify(before[tab]) !== JSON.stringify(after[tab]));
-      if (!changed.length) return;
+      const appendTabs = Object.keys(appended).filter(tab => appended[tab].length);
+      if (!changed.length && !appendTabs.length) return;
       const grid = new Map(properties().map(sheet => [sheet.title, sheet]));
       const requests = changed.flatMap(tab => {
         const { sheetId, gridProperties: { rowCount } } = grid.get(tab);
@@ -69,6 +89,11 @@ export function createSheetStore(sheets, spreadsheetId) {
           : [];
         return [...expansion, ...sheetUpdates(sheetId, before[tab], after[tab])];
       });
+      for (const tab of appendTabs) {
+        requests.push({ appendCells: {
+          sheetId: grid.get(tab).sheetId, rows: appended[tab].map(recordCells), fields: 'userEnteredValue',
+        } });
+      }
       sheets.Spreadsheets.batchUpdate({ requests }, spreadsheetId);
     },
     initialize() {
