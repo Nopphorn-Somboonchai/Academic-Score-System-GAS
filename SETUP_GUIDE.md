@@ -186,3 +186,32 @@ node scripts/measure-speed.js
 5. ส่งผลผ่านหรือไม่ผ่านรายแถว พร้อมหมายเหตุหน้าจอที่ต้องการแก้ ถ้ามี เก็บรหัสผ่าน โทเคน ลิงก์ `/dev` ลิงก์ชีต และค่าตั้งค่าไว้ในบัญชีเจ้าของ การตอบรับนี้คือ **OWNER UI ACCEPTANCE** ก่อนเริ่ม GAS-05.04
 
 ถ้าต้องย้อนกลับหลังแทน `Code.gs` ให้วางไฟล์ `Code.gs` ที่ใช้ตอนตรวจ 05.02 กลับเข้าไป หรือย้อนไปชุด 05.01 ตามย่อหน้าท้ายหัวข้อ 8 การย้อนไฟล์ไม่เปลี่ยนข้อมูลในชีต
+
+### ตรวจ GAS-BUG-002 — คลิกโลโก้แล้วไม่กลับแดชบอร์ด
+
+เจ้าของตรวจรับหน้าจอครูครบ 10/10 แล้ว ไม่ต้องตรวจซ้ำ ข้อนี้ใช้หาสาเหตุของ GAS-BUG-002 เท่านั้น เพราะอาการไม่เกิดในเครื่องและในชุดทดสอบแบบ iframe ไม่ต้องแทนไฟล์ใดใน `/dev`
+
+1. เข้าสู่ระบบครูบน `/dev` เปิดเมนูไปหน้า **ตั้งค่า** หรือหน้าอื่นที่ไม่ใช่แดชบอร์ด แล้วเลื่อนหน้าขึ้นบนสุดให้เห็นโลโก้
+2. เปิด Console เลือกบริบท `userHtmlFrame` เหมือนการตรวจ `UNAUTHORIZED` แล้ววางคำสั่งนี้หนึ่งครั้ง คำสั่งอ่านสถานะหน้าเว็บและฟังการคลิกครั้งถัดไปเท่านั้น ไม่ส่งข้อมูลออกและไม่แก้ข้อมูล
+
+   ```js
+   (() => {
+     const brand = document.querySelector('.app-brand');
+     const r = brand.getBoundingClientRect();
+     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+     console.log('BEFORE', JSON.stringify({
+       hash: location.hash, path: location.pathname, href: brand.getAttribute('href'),
+       target: brand.target, base: document.querySelector('base') ? document.querySelector('base').outerHTML : 'none',
+       brandOnScreen: r.top >= 0, hitInside: brand.contains(hit),
+     }));
+     window.addEventListener('error', e => console.log('ERROR', e.message), { once: true });
+     window.addEventListener('unhandledrejection', e => console.log('REJECTION', String(e.reason)), { once: true });
+     document.addEventListener('click', e => {
+       console.log('CLICK', JSON.stringify({ insideBrand: brand.contains(e.target), defaultPrevented: e.defaultPrevented }));
+       setTimeout(() => console.log('AFTER', location.hash), 800);
+     }, { once: true });
+   })();
+   ```
+
+3. คลิกคำว่า **ACADEMIC SCORE** ที่หัวเว็บหนึ่งครั้ง
+4. ส่งข้อความบรรทัด `BEFORE`, `CLICK`, `AFTER` และ `ERROR` หรือ `REJECTION` ถ้ามี พร้อมบอกว่าเปิดอยู่หน้าไหนและเห็นอะไรหลังคลิก เช่น ไม่เปลี่ยน หน้าขาว หรือไปหน้าอื่น ข้อความเหล่านี้ไม่มีรหัสผ่าน โทเคน หรือลิงก์ deployment
