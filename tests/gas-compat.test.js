@@ -144,3 +144,41 @@ test('the staging build is owner-only and checks only the fixed ranges needed fo
   readable = false;
   assert.deepEqual(check(), { ok: false, code: 'SHEET_CHECK_FAILED' });
 });
+
+test('the full build exposes only the HTML entry and the isolated API dispatcher', async () => {
+  const [output] = await build({
+    configFile: fileURLToPath(configFile), mode: 'gas-app', logLevel: 'silent', build: { write: false },
+  });
+  const fullCode = output.output.find(file => file.fileName === 'Code.gs').code;
+  const fullManifest = JSON.parse(Buffer.from(output.output.find(file => file.fileName === 'appsscript.json').source));
+  assert.deepEqual(fullManifest.webapp, { access: 'MYSELF', executeAs: 'USER_DEPLOYING' });
+  assert.deepEqual(fullManifest.oauthScopes, ['https://www.googleapis.com/auth/spreadsheets']);
+  let isolated = false;
+  let locked = true;
+  const context = createContext({
+    PropertiesService: { getScriptProperties: () => ({
+      getProperty: name => name === 'TEST_MODE' ? (isolated ? 'isolated' : null) : 'synthetic-test-sheet-id',
+    }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => locked, releaseLock() {} }) },
+    Sheets: {},
+    HtmlService: {
+      createHtmlOutput: text => text,
+      createHtmlOutputFromFile: name => ({ setTitle: () => ({ addMetaTag: () => name }) }),
+    },
+  });
+  new Script(fullCode).runInContext(context);
+  for (const endpoint of ['doPost', 'initializeDatabase', 'runSyntheticDiagnostics', 'checkStaging']) {
+    assert.equal(context[endpoint], undefined);
+  }
+  const request = (action, token) => JSON.stringify({ version: 1, action, payload: {}, token });
+  const rpc = context.dispatchApplication;
+  assert.equal(context.doGet(), 'TRANSPORT_ONLY');
+  assert.equal(rpc(request('app.info')).error.code, 'TRANSPORT_ONLY');
+  isolated = true;
+  assert.equal(context.doGet(), 'Application');
+  assert.equal(rpc(request('app.info')).data.apiVersion, 1);
+  assert.equal(rpc('{').error.code, 'INVALID_REQUEST');
+  assert.equal(rpc(request('admin.data', 'synthetic-invalid')).error.code, 'UNAUTHORIZED');
+  locked = false;
+  assert.equal(rpc(request('admin.data')).error.code, 'UNAVAILABLE');
+});

@@ -24,7 +24,7 @@ export function initialize() {
   }
 }
 
-export function handle(event) {
+export function handle(event, { isolatedOnly = false } = {}) {
   try {
     const raw = event?.postData?.contents;
     if (typeof raw !== 'string' || raw.length > 2_000_000) return denial('INVALID_REQUEST');
@@ -36,7 +36,7 @@ export function handle(event) {
     }
     const props = PropertiesService.getScriptProperties();
     if (props.getProperty('TEST_MODE') !== 'isolated') {
-      return createApplication({ transportOnly: true })(request);
+      return isolatedOnly ? denial('TRANSPORT_ONLY') : createApplication({ transportOnly: true })(request);
     }
     if (request?.action === 'app.info') return createApplication({})(request);
     const lock = LockService.getScriptLock();

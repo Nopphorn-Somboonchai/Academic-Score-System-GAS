@@ -14,16 +14,20 @@ function doPost(e) {
 const stagingFooter = `
 function doGet() { return AcademicScores.showEnvironment(); }
 function checkStaging() { return AcademicScores.checkEnvironment(); }`;
+const applicationFooter = `
+function doGet() { return AcademicScores.showApplication(); }
+function dispatchApplication(request) { return AcademicScores.dispatchApplication(request); }`;
 
 export default defineConfig(({ mode }) => {
   const staging = mode === 'staging';
+  const application = mode === 'gas-app';
   const manifestFile = new URL('./appsscript.json', import.meta.url);
   const manifestSource = readFileSync(manifestFile, 'utf8');
   const manifest = JSON.parse(manifestSource);
-  if (staging) {
-    manifest.oauthScopes = ['https://www.googleapis.com/auth/spreadsheets.readonly'];
+  if (staging || application) {
     manifest.webapp = { access: 'MYSELF', executeAs: 'USER_DEPLOYING' };
   }
+  if (staging) manifest.oauthScopes = ['https://www.googleapis.com/auth/spreadsheets.readonly'];
 
   return {
     plugins: [{
@@ -32,7 +36,7 @@ export default defineConfig(({ mode }) => {
         this.emitFile({
           type: 'asset',
           fileName: 'appsscript.json',
-          source: staging ? JSON.stringify(manifest, null, 2) + '\n' : manifestSource,
+          source: staging || application ? JSON.stringify(manifest, null, 2) + '\n' : manifestSource,
         });
         if (staging) {
           this.emitFile({
@@ -45,10 +49,10 @@ export default defineConfig(({ mode }) => {
     }],
     build: {
       target: 'es2019',
-      outDir: staging ? 'dist-gas-staging' : 'dist-gas',
+      outDir: application ? 'dist-gas-app' : staging ? 'dist-gas-staging' : 'dist-gas',
       minify: false,
       lib: {
-        entry: staging ? 'gas/staging.js' : 'gas/server.js',
+        entry: application ? 'gas/full-app.js' : staging ? 'gas/staging.js' : 'gas/server.js',
         name: 'AcademicScores',
         formats: ['iife'],
         fileName: () => 'Code.gs',
@@ -56,7 +60,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           banner: nobleNotice,
-          footer: staging ? stagingFooter : apiFooter,
+          footer: application ? applicationFooter : staging ? stagingFooter : apiFooter,
         },
       },
     },

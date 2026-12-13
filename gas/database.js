@@ -65,16 +65,23 @@ export function createSheetStore(sheets, spreadsheetId) {
       ]));
     },
     // Reads only the last rows of an append-only tab, so receipts do not slow every request as they grow.
+    // The grid can end below the data (tabs start at 200 rows and appendCells writes after the last row
+    // with data), so windows of `count` rows are read back from the grid end until `count` records are found.
     recent(tab, count) {
       const sheet = properties().find(item => item.title === tab);
       if (!sheet) throw new Error('Missing schema: ' + tab);
-      const last = sheet.gridProperties.rowCount;
-      if (last < 2) return [];
-      const first = Math.max(2, last - count + 1);
-      const result = sheets.Spreadsheets.Values.get(spreadsheetId, tab + '!A' + first + ':B' + last, {
-        valueRenderOption: 'UNFORMATTED_VALUE',
-      });
-      return decodeRecords(result.values ?? [], tab, true).slice(-count);
+      const windows = [];
+      let found = 0;
+      for (let last = sheet.gridProperties.rowCount; last >= 2 && found < count;) {
+        const first = Math.max(2, last - count + 1);
+        const values = sheets.Spreadsheets.Values.get(spreadsheetId, tab + '!A' + first + ':B' + last, {
+          valueRenderOption: 'UNFORMATTED_VALUE',
+        }).values ?? [];
+        windows.unshift(values);
+        found += values.filter(row => row?.[0] !== undefined && row[0] !== '').length;
+        last = first - 1;
+      }
+      return decodeRecords(windows.flat(), tab, true).slice(-count);
     },
     commit(before, after, appended = {}) {
       const changed = Object.keys(after).filter(tab => JSON.stringify(before[tab]) !== JSON.stringify(after[tab]));

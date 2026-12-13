@@ -1,7 +1,7 @@
 // GAS API client: request envelope, session token, mutation queue and Thai error messages.
 // Every mutation carries the latest global revision and a fresh operationId; a lost response is
 // retried once with the same operationId so the server can reconcile it instead of writing twice.
-import { REQUEST_TIMEOUT_MS, applicationEnabled, isLocal, localEndpoint, transportUrl } from './config.js';
+import { REQUEST_TIMEOUT_MS, applicationEnabled, isGasApp, isLocal, localEndpoint, transportUrl } from './config.js';
 
 export const API_ERROR_MESSAGES = Object.freeze({
   UNAVAILABLE: 'ไม่สามารถเชื่อมต่อระบบได้ในขณะนี้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง',
@@ -69,37 +69,69 @@ export function onConflict(listener) {
   return () => conflictListeners.delete(listener);
 }
 
-async function post(action, payload) {
-  if (!applicationEnabled && action !== 'app.info') throw new ApiError('TRANSPORT_ONLY');
-  const endpoint = isLocal ? localEndpoint : transportUrl;
-  if (!endpoint) throw new ApiError('TRANSPORT_ONLY');
+export function requestViaHtmlService(runner, body, timeoutMs = REQUEST_TIMEOUT_MS) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new ApiError('TIMEOUT')), timeoutMs);
+    const success = envelope => {
+      clearTimeout(timer);
+      resolve(envelope);
+    };
+    const failure = () => {
+      clearTimeout(timer);
+      reject(new ApiError('NETWORK'));
+    };
+    try {
+      runner.withSuccessHandler(success).withFailureHandler(failure).dispatchApplication(body);
+    } catch {
+      failure();
+    }
+  });
+}
+
+async function requestViaHttp(endpoint, body) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  let response;
   try {
-    response = await fetch(endpoint, {
+    const response = await fetch(endpoint, {
       method: 'POST',
       credentials: 'omit',
       redirect: 'follow',
       cache: 'no-store',
       headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-      body: JSON.stringify({ version: 1, action, payload, ...(isLocal && token ? { token } : {}) }),
+      body,
       signal: controller.signal,
     });
+    if (!response.ok) throw new ApiError('UNAVAILABLE');
+    try {
+      return await response.json();
+    } catch (error) {
+      if (controller.signal.aborted) throw error;
+      return null;
+    }
   } catch (error) {
-    throw new ApiError(error?.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK');
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(controller.signal.aborted ? 'TIMEOUT' : 'NETWORK');
   } finally {
     clearTimeout(timer);
   }
-  if (!response.ok) throw new ApiError('UNAVAILABLE');
-  const envelope = await response.json().catch(() => null);
+}
+
+async function post(action, payload, requestToken = applicationEnabled ? token : null) {
+  if (!applicationEnabled && action !== 'app.info') throw new ApiError('TRANSPORT_ONLY');
+  const endpoint = isLocal ? localEndpoint : transportUrl;
+  if (!isGasApp && !endpoint) throw new ApiError('TRANSPORT_ONLY');
+  const body = JSON.stringify({ version: 1, action, payload, ...(requestToken ? { token: requestToken } : {}) });
+  const envelope = isGasApp
+    ? await requestViaHtmlService(globalThis.google?.script?.run, body)
+    : await requestViaHttp(endpoint, body);
   if (envelope?.version !== 1 || typeof envelope.ok !== 'boolean' ||
       (envelope.ok ? !envelope.data || typeof envelope.data !== 'object' : typeof envelope.error?.code !== 'string')) {
     throw new ApiError('INVALID_RESPONSE');
   }
   if (!envelope.ok) {
-    if (envelope.error.code === 'UNAUTHORIZED' && token) {
+    if (envelope.error.code === 'UNAUTHORIZED' && requestToken && token === requestToken) {
       token = null;
+      revision = null;
       for (const listener of sessionListeners) listener();
     }
     throw new ApiError(envelope.error.code);
@@ -113,7 +145,10 @@ export function call(action, payload = {}) {
 }
 
 export async function login(password) {
-  const data = await post('admin.login', { password });
+  const data = await post('admin.login', { password }, null);
+  if (typeof data.token !== 'string' || !/^[a-f0-9]{64}$/.test(data.token)) {
+    throw new ApiError('INVALID_RESPONSE');
+  }
   token = data.token;
   return data;
 }
@@ -130,27 +165,35 @@ export async function logout() {
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-async function runMutation(action, fields) {
+async function runMutation(action, fields, requestToken) {
+  if (token !== requestToken) throw new ApiError('UNAUTHORIZED');
   if (!Number.isSafeInteger(revision)) throw new ApiError('INVALID_STATE');
   const payload = { ...fields, operationId: globalThis.crypto.randomUUID(), revision };
   let result;
   try {
-    result = await post(action, payload);
-  } catch (error) {
-    if (!['NETWORK', 'TIMEOUT', 'UNAVAILABLE'].includes(error.code)) {
-      if (error.code === 'VERSION_CONFLICT') for (const listener of conflictListeners) listener(error);
-      throw error;
+    try {
+      result = await post(action, payload, requestToken);
+    } catch (error) {
+      if (!['NETWORK', 'TIMEOUT', 'UNAVAILABLE', 'INVALID_RESPONSE'].includes(error.code)) throw error;
+      await wait(1500);
+      // The original request may have committed after the client stopped waiting.
+      if (token !== requestToken) throw error;
+      result = await post(action, payload, requestToken);
     }
-    await wait(1500);
-    result = await post(action, payload);
+  } catch (error) {
+    if (error.code === 'VERSION_CONFLICT' && token === requestToken) {
+      for (const listener of conflictListeners) listener(error);
+    }
+    throw error;
   }
-  if (Number.isSafeInteger(result.revision)) revision = result.revision;
+  if (token === requestToken && Number.isSafeInteger(result.revision)) revision = result.revision;
   return result;
 }
 
 /** Mutations run one at a time because each one advances the global revision. */
 export function mutate(action, fields) {
-  const next = queue.then(() => runMutation(action, fields));
+  const requestToken = token;
+  const next = queue.then(() => runMutation(action, fields, requestToken));
   queue = next.catch(() => {});
   return next;
 }

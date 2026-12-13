@@ -232,3 +232,44 @@ test('reports render charts and the audit list; system backup downloads and rest
   await expect(page.locator('[data-action="toggle-portal"]')).toContainText('เปิดระบบตรวจคะแนน');
   expect(errors).toEqual([]);
 });
+
+test('structure and settings: a new chapter, assessment and school name are saved and appear in the audit list', async ({ page }) => {
+  const errors = collectConsoleErrors(page);
+  await loginAsTeacher(page);
+  await openTeacherPage(page, '/teacher/assessments');
+  await page.locator('[data-action="open-create-chapter"]').click();
+  await page.locator('#chapter-title-input').fill('บทสมมติสำหรับทดสอบ');
+  await page.locator('#chapter-order-input').fill('9');
+  await page.locator('[data-action="submit-chapter"]').click();
+  await waitForIdle(page);
+  await expect(page.getByText('บทสมมติสำหรับทดสอบ').first()).toBeVisible();
+
+  await page.locator('[data-action="open-create-assessment"]').click();
+  await page.locator('#assessment-category-select').selectOption('work');
+  const chapter = page.locator('#assessment-chapter-select');
+  await chapter.selectOption(await chapter.locator('option', { hasText: 'บทสมมติสำหรับทดสอบ' }).getAttribute('value'));
+  await page.locator('#assessment-title-input').fill('ใบงานสมมติ 9.1');
+  await page.locator('#assessment-order-input').fill('99');
+  await page.locator('#assessment-raw-max-input').fill('10');
+  await page.locator('#assessment-weighted-max-input').fill('1');
+  await page.locator('[data-action="submit-assessment"]').click();
+  await waitForIdle(page);
+  await expect(page.getByText('ใบงานสมมติ 9.1').first()).toBeVisible();
+
+  await openTeacherPage(page, '/teacher/settings');
+  await page.locator('#settings-school-name').fill('โรงเรียนสมมติเพื่อการทดสอบ');
+  await page.locator('[data-action="save-school-name"]').click();
+  await waitForIdle(page);
+  await page.reload(); // The token lives in page memory, so a reload signs out; the value must come from the server.
+  await loginAsTeacher(page);
+  await openTeacherPage(page, '/teacher/settings');
+  await expect(page.locator('#settings-school-name')).toHaveValue('โรงเรียนสมมติเพื่อการทดสอบ');
+
+  await openTeacherPage(page, '/teacher/reports');
+  await page.getByRole('tab', { name: /ประวัติการใช้งาน/ }).click();
+  const audit = page.locator('[data-audit-table] tbody');
+  await expect(audit.locator('tr').first()).toContainText('บันทึกชื่อโรงเรียน', { timeout: 30000 });
+  await expect(audit.locator('tr').nth(1)).toContainText('บันทึกข้อมูล');
+  await expect(audit.locator('tr').nth(2)).toContainText('บันทึกข้อมูล');
+  expect(errors).toEqual([]);
+});

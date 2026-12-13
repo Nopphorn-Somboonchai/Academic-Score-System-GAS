@@ -3,6 +3,9 @@ import test from 'node:test';
 import { randomBytes } from 'node:crypto';
 import { diagnose } from '../gas/diagnostics.js';
 import { createSheetStore, initialDatabase, tabs } from '../gas/database.js';
+import { createApplication } from '../gas/application.js';
+import { createAuth, initialAuth, passwordVerifier } from '../gas/auth.js';
+import { createSyntheticSheetStore } from './fake-sheets-service.js';
 import { createMemoryStore } from './memory-store.js';
 
 test('Sheets service adapter initializes all tabs and writes score, revision and audit together', () => {
@@ -63,6 +66,57 @@ test('recent receipts read only the last rows of the grid and skip blank rows', 
   assert.deepEqual(ranges, ['AuditLogs!A202:B701']);
   assert.equal(recent.length, 500);
   assert.equal(recent.at(-1).id, 'op-699');
+});
+
+// GAS-BUG-001: initialize() creates 200-row grids and appendCells writes after the last row with data,
+// so the grid end is not the last record until the log outgrows the grid.
+test('recent rows come from the last data rows when the grid is larger than the log', () => {
+  const store = createSyntheticSheetStore(initialDatabase());
+  const append = count => {
+    const settings = store.read(['Settings']);
+    for (let index = 0; index < count; index++) {
+      const id = 'op-' + String(store.service.grid('AuditLogs').dataRows).padStart(5, '0');
+      store.commit(settings, settings, { AuditLogs: [{ id, action: 'portal.set' }] });
+    }
+  };
+  append(30);
+  assert.deepEqual(store.service.grid('AuditLogs'), { rowCount: 200, dataRows: 31 });
+  assert.deepEqual(store.recent('AuditLogs', 100).map(row => row.id).slice(0, 2), ['op-00001', 'op-00002']);
+  assert.equal(store.recent('AuditLogs', 100).length, 30);
+  assert.equal(store.recent('AuditLogs', 500).length, 30);
+  assert.equal(store.recent('AuditLogs', 10).at(-1).id, 'op-00030');
+
+  append(220);
+  assert.deepEqual(store.service.grid('AuditLogs'), { rowCount: 251, dataRows: 251 });
+  assert.deepEqual(store.recent('AuditLogs', 100).map(row => row.id).slice(0, 1), ['op-00151']);
+  assert.equal(store.recent('AuditLogs', 100).at(-1).id, 'op-00250');
+
+  store.service.extendGrid('AuditLogs', 800); // e.g. rows added by hand in the Sheets editor
+  const receipts = store.recent('AuditLogs', 500);
+  assert.equal(receipts.length, 250);
+  assert.deepEqual([receipts[0].id, receipts.at(-1).id], ['op-00001', 'op-00250']);
+  assert.equal(store.recent('AuditLogs', 100).at(-1).id, 'op-00250');
+});
+
+test('audit.list and retried writes read receipts from a fresh 200-row Sheets grid', () => {
+  const store = createSyntheticSheetStore(initialDatabase());
+  let state = initialAuth();
+  const salt = randomBytes(16).toString('hex');
+  const password = randomBytes(12).toString('hex');
+  const auth = createAuth({
+    verifier: passwordVerifier(password, salt), salt, key: randomBytes(32).toString('hex'),
+    read: () => state, write: next => { state = next; },
+  });
+  const dispatch = createApplication({ store, auth });
+  const token = dispatch({ version: 1, action: 'admin.login', payload: { password } }).data.token;
+  const call = (action, payload = {}) => dispatch({ version: 1, action, payload, token });
+  const portal = { enabled: true, operationId: 'synthetic-op-0001', revision: 0 };
+  assert.equal(call('portal.set', portal).data.reconciled, false);
+  assert.equal(call('portal.set', { enabled: false, operationId: 'synthetic-op-0002', revision: 1 }).ok, true);
+  assert.deepEqual(call('audit.list').data.entries.map(entry => entry.action), ['portal.set', 'portal.set']);
+  assert.equal(call('portal.set', portal).data.reconciled, true);
+  assert.equal(store.read(['Settings']).Settings[0].version, 2);
+  assert.equal(dispatch({ version: 1, action: 'audit.list', payload: {} }).error.code, 'UNAUTHORIZED');
 });
 
 test('owner diagnostics exercise the contracts and restore the empty synthetic fixture', () => {
