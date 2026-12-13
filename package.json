@@ -9,7 +9,7 @@
     "build:gas": "vite build --config gas/vite.config.js",
     "build:gas:staging": "vite build --config gas/vite.config.js --mode staging",
     "build:gas:app": "node scripts/build-gas-app.js",
-    "test": "node --test tests/contracts.test.js tests/application.test.js tests/sheets-store.test.js tests/seed.test.js tests/gas-compat.test.js \"tests/unit/*.test.js\"",
+    "test": "node --test tests/contracts.test.js tests/application.test.js tests/sheets-store.test.js tests/seed.test.js tests/gas-compat.test.js tests/portal-security.test.js \"tests/unit/*.test.js\"",
     "test:browser": "playwright test"
   },
   "dependencies": {

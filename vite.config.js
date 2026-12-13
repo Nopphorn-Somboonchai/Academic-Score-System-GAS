@@ -3,7 +3,8 @@ import { defineConfig } from 'vite';
 import { createSystemAdapter } from './tests/system-adapter.js';
 import { denial } from './gas/application.js';
 
-const base = '/Academic-Score-System-GAS/';
+// Vercel serves the site from the domain root; GitHub Pages serves it under the repository name.
+const base = process.env.VERCEL === '1' ? '/' : '/Academic-Score-System-GAS/';
 
 const bootstrapNotice = {
   name: 'bootstrap-license-notice',

@@ -384,10 +384,12 @@ function publicLookup(store, studentId) {
   }
   const results = courses.map(course => {
     const { earned, assessedMax, items } = summarize(db, student, course.id);
+    // An archived chapter still titles the active assessments it holds, as on the teacher pages.
+    const shown = new Set(items.map(item => item.chapterId));
     return {
       subjectCode: course.subjectCode, title: course.title, term: course.term, academicYear: course.academicYear,
       semesterMax: course.semesterMax,
-      chapters: db.Chapters.filter(row => row.courseId === course.id && row.active).sort(bySort)
+      chapters: db.Chapters.filter(row => row.courseId === course.id && (row.active || shown.has(row.id))).sort(bySort)
         .map(({ id, title }) => ({ id, title })),
       result: { earned, assessedMax, items: items.map(({ title, category, chapterId, rawScore, rawMax, weightedScore,
         weightedMax, status }) => ({ title, category, chapterId, rawScore, rawMax, weightedScore, weightedMax, status })) },

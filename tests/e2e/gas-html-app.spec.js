@@ -8,38 +8,30 @@ import { createAuth, initialAuth, passwordVerifier } from '../../gas/auth.js';
 import { initialDatabase } from '../../gas/database.js';
 import { protectHtmlServiceScript } from '../../scripts/html-service-script.js';
 import { createSyntheticSheetStore } from '../fake-sheets-service.js';
+import { syntheticDatabase } from '../synthetic-seed.js';
 
-test('the packaged app uses RPC in a sandbox and retries a committed write exactly once', async ({ page }) => {
-  test.setTimeout(45000);
+let document;
+test.beforeAll(async () => {
   execFileSync(process.execPath, ['scripts/build-gas-app.js']);
-  const document = await readFile('dist-gas-app/Application.html', 'utf8');
-  expect(document).not.toMatch(/<script\b[^>]*\bsrc=|<link\b[^>]*\brel="stylesheet"/i);
-  const inline = document.match(/<script>\n([\s\S]*?)\n<\/script>/)?.[1];
-  expect(inline).toBeDefined();
-  new Script(inline, { filename: 'Application.inline.js' });
-  expect(protectHtmlServiceScript(inline) === inline).toBe(true);
+  document = await readFile('dist-gas-app/Application.html', 'utf8');
+});
+
+// The production application and auth on the production Sheets adapter over the Sheets fake.
+function syntheticServer(store) {
   const password = process.env.POC_BROWSER_PASSWORD;
   const salt = randomBytes(16).toString('hex');
-  // The production Sheets adapter on the Sheets fake: fresh 200-row grids, as initializeDatabase makes them.
-  const store = createSyntheticSheetStore(initialDatabase());
   let state = initialAuth();
   const auth = createAuth({
     verifier: passwordVerifier(password, salt), salt, key: randomBytes(32).toString('hex'),
     read: () => state, write: next => { state = next; },
   });
-  const dispatch = createApplication({ store, auth });
-  const writes = [];
-  let currentToken;
-  await page.exposeFunction('dispatchSyntheticRpc', body => {
-    const request = JSON.parse(body);
-    const result = dispatch(request);
-    if (request.action === 'admin.login' && result.ok) currentToken = result.data.token;
-    if (request.action === 'records.save') {
-      writes.push(request.payload);
-      if (writes.length === 1 && result.ok) return null; // The write committed and the acknowledgement was lost.
-    }
-    return result;
-  });
+  return { password, dispatch: createApplication({ store, auth }) };
+}
+
+// Serves Application.html in a sandboxed iframe the way HTML Service does, with google.script.run
+// answered by `rpc`. Every other request is blocked and recorded.
+async function openPackagedApp(page, rpc) {
+  await page.exposeFunction('dispatchSyntheticRpc', rpc);
   await page.addInitScript(() => {
     if (location.hostname !== 'app.gas-fixture.test') return;
     window.google = { script: { run: {
@@ -50,7 +42,6 @@ test('the packaged app uses RPC in a sandbox and retries a committed write exact
       },
     } } };
   });
-
   const blockedRequests = [];
   const errors = [];
   page.on('pageerror', error => errors.push(error.name));
@@ -67,7 +58,32 @@ test('the packaged app uses RPC in a sandbox and retries a committed write exact
     }
   });
   await page.goto('https://host.gas-fixture.test/');
-  const app = page.frameLocator('iframe');
+  const frame = () => page.frames().find(item => item.url().startsWith('https://app.gas-fixture.test/'));
+  return { app: page.frameLocator('iframe'), frame, blockedRequests, errors };
+}
+
+test('the packaged app uses RPC in a sandbox and retries a committed write exactly once', async ({ page }) => {
+  test.setTimeout(45000);
+  expect(document).not.toMatch(/<script\b[^>]*\bsrc=|<link\b[^>]*\brel="stylesheet"/i);
+  const inline = document.match(/<script>\n([\s\S]*?)\n<\/script>/)?.[1];
+  expect(inline).toBeDefined();
+  new Script(inline, { filename: 'Application.inline.js' });
+  expect(protectHtmlServiceScript(inline) === inline).toBe(true);
+  // Fresh 200-row grids, as initializeDatabase makes them.
+  const store = createSyntheticSheetStore(initialDatabase());
+  const { password, dispatch } = syntheticServer(store);
+  const writes = [];
+  let currentToken;
+  const { app, frame, blockedRequests, errors } = await openPackagedApp(page, body => {
+    const request = JSON.parse(body);
+    const result = dispatch(request);
+    if (request.action === 'admin.login' && result.ok) currentToken = result.data.token;
+    if (request.action === 'records.save') {
+      writes.push(request.payload);
+      if (writes.length === 1 && result.ok) return null; // The write committed and the acknowledgement was lost.
+    }
+    return result;
+  });
   const loginButton = app.locator('[data-action="password-login"]');
   const loginLink = app.locator('[data-role="teacher-login-link"]');
   const login = async () => {
@@ -98,7 +114,7 @@ test('the packaged app uses RPC in a sandbox and retries a committed write exact
   expect(call('admin.session', currentToken).data.active).toBe(true);
   await expect(app.locator('[data-settings-banner]')).toContainText('Synthetic RPC course');
   // GAS-BUG-001: the audit tab lists the receipt that the Sheets adapter appended below the grid end.
-  const appFrame = page.frames().find(frame => frame.url().startsWith('https://app.gas-fixture.test/'));
+  const appFrame = frame();
   await appFrame.evaluate(() => { location.hash = '#/teacher/reports'; });
   await app.getByRole('tab', { name: /ประวัติการใช้งาน/ }).click();
   await expect(app.locator('[data-audit-table] tbody tr')).toHaveCount(1);
@@ -123,6 +139,67 @@ test('the packaged app uses RPC in a sandbox and retries a committed write exact
   expect(call('admin.session', signedInToken).error.code).toBe('UNAUTHORIZED');
   expect(call('admin.data').error.code).toBe('UNAUTHORIZED');
   expect(call('student.lookup', undefined, { studentId: '0007' }).error.code).toBe('PORTAL_CLOSED');
+  expect(blockedRequests).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('the packaged Portal answers a synthetic student only while the teacher keeps it ON', async ({ page }) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const store = createSyntheticSheetStore(syntheticDatabase());
+  const { password, dispatch } = syntheticServer(store);
+  const lookups = [];
+  const { app, frame, blockedRequests, errors } = await openPackagedApp(page, body => {
+    const request = JSON.parse(body);
+    const result = dispatch(request);
+    if (request.action === 'student.lookup') lookups.push({ token: request.token, text: JSON.stringify(result) });
+    return result;
+  });
+  const lookup = async studentId => {
+    await frame().evaluate(() => { location.hash = '#/'; });
+    await app.locator('#student-lookup-id').fill(studentId);
+    await app.locator('[data-action="student-lookup-submit"]').click();
+  };
+  const setPortal = async open => {
+    await app.locator('[data-role="teacher-login-link"]').click();
+    await app.getByLabel('รหัสผ่าน', { exact: true }).fill(password);
+    await app.locator('[data-action="password-login"]').click();
+    await expect(app.locator('[data-action="header-sign-out"]')).toBeVisible({ timeout: 30000 });
+    await frame().evaluate(() => { location.hash = '#/teacher/settings'; });
+    await app.locator('[data-action="toggle-portal"]').click();
+    await app.locator('[data-action="confirm-portal"]').click();
+    await expect(app.locator('[data-portal-state]')).toHaveAttribute('data-portal-state', open ? 'on' : 'off');
+    await app.locator('[data-action="header-sign-out"]').click();
+    await expect(app.locator('[data-action="password-login"]')).toBeVisible();
+  };
+
+  await lookup('10001');
+  await expect(app.locator('[data-role="student-portal-closed"]')).toBeVisible();
+
+  await setPortal(true);
+  await lookup('10001');
+  // 10001 (ม.6/1, number 1) studies all four synthetic courses.
+  await expect(app.locator('[data-role="student-course-tabs"] [data-course-index]')).toHaveCount(4);
+  await expect(app.locator('[data-role="student-identity-meta"]')).toContainText('ม.6/1');
+  await expect(app.locator('[data-role="student-cumulative-ratio"]')).toBeVisible();
+  const body = await app.locator('body').innerText();
+  expect(body).not.toContain('นักเรียนสมมติ');
+  expect(lookups.at(-1).token).toBeUndefined();
+  expect(lookups.at(-1).text).not.toMatch(/fullName|privateNote|"grade"|นักเรียนสมมติ|enrollments|10002/);
+  // The page fits the phone width and the night theme applies to the result.
+  expect(await frame().evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await app.locator('[data-action="theme-toggle"]').first().click();
+  expect(await frame().evaluate(() => document.documentElement.getAttribute('data-bs-theme'))).toBe('dark');
+  await expect(app.locator('[data-role="student-cumulative-ratio"]')).toBeVisible();
+
+  await lookup('99999');
+  await expect(app.locator('[data-role="student-not-found-message"]')).toBeVisible();
+
+  await setPortal(false);
+  await lookup('10001');
+  await expect(app.locator('[data-role="student-portal-closed"]')).toBeVisible();
+  expect(dispatch({ version: 1, action: 'student.lookup', payload: { studentId: '10001' } }).error.code).toBe('PORTAL_CLOSED');
+  expect(store.state().Settings[0].portalEnabled).toBe(false);
   expect(blockedRequests).toEqual([]);
   expect(errors).toEqual([]);
 });
