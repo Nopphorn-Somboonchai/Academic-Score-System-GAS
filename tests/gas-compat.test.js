@@ -15,6 +15,13 @@ const outputs = await build({
 const files = outputs.flatMap(output => output.output);
 const code = files.find(file => file.fileName === 'Code.gs').code;
 const manifest = JSON.parse(Buffer.from(files.find(file => file.fileName === 'appsscript.json').source));
+const stagingOutputs = await build({
+  configFile: fileURLToPath(configFile),
+  mode: 'staging',
+  logLevel: 'silent',
+  build: { write: false },
+});
+const stagingFiles = stagingOutputs.flatMap(output => output.output);
 
 test('GAS artifact needs no further ES2019 syntax lowering and preserves V8 and the MIT notice', async () => {
   const modern = await transformWithOxc(code, 'Code.js', { target: 'esnext' });
@@ -86,4 +93,54 @@ test('the bundled GAS endpoint verifies passwords and sessions without browser o
   props.delete('TEST_MODE');
   assert.equal(call('app.info').data.transportOnly, true);
   assert.equal(call('admin.login').error.code, 'TRANSPORT_ONLY');
+});
+
+test('the staging build is owner-only and checks only the fixed ranges needed for readiness', () => {
+  const stagingManifest = JSON.parse(Buffer.from(stagingFiles.find(file => file.fileName === 'appsscript.json').source));
+  assert.deepEqual(stagingManifest.webapp, { access: 'MYSELF', executeAs: 'USER_DEPLOYING' });
+  assert.deepEqual(stagingManifest.oauthScopes, ['https://www.googleapis.com/auth/spreadsheets.readonly']);
+  assert.ok(stagingFiles.some(file => file.fileName === 'Environment.html'));
+  assert.ok(!files.some(file => file.fileName === 'Environment.html'));
+  assert.equal(manifest.webapp, undefined);
+
+  const props = new Map([['SHEET_ID', 'synthetic-staging-sheet-id']]);
+  let batchCalls = 0;
+  let validHeaders = true;
+  let portalEnabled = false;
+  let readable = true;
+  const context = createContext({
+    PropertiesService: { getScriptProperties: () => ({ getProperty: name => props.get(name) ?? null }) },
+    Sheets: { Spreadsheets: { Values: { batchGet: (_id, { ranges }) => {
+      batchCalls++;
+      assert.equal(ranges.join(','), [
+        'Settings!A1:B2', 'Courses!A1:B1', 'Classrooms!A1:B1', 'Students!A1:B1', 'Chapters!A1:B1',
+        'Assessments!A1:B1', 'Scores!A1:B1', 'GradingPolicy!A1:B1', 'ExportPresets!A1:B1', 'AuditLogs!A1:B1',
+      ].join(','));
+      if (!readable) throw new Error('private details');
+      return { valueRanges: ranges.map((_, index) => ({
+        values: index === 0 ? [['id', 'record'], ['system', JSON.stringify({
+          id: 'system', schoolName: 'synthetic', portalEnabled, restoring: false,
+        })]] : [[validHeaders ? 'id' : 'wrong', 'record']],
+      })) };
+    } } } },
+  });
+  const stagingCode = stagingFiles.find(file => file.fileName === 'Code.gs').code;
+  new Script(stagingCode, { filename: 'Code.gs' }).runInContext(context);
+
+  assert.equal(typeof context.doGet, 'function');
+  assert.equal(context.doPost, undefined);
+  assert.equal(context.initializeDatabase, undefined);
+  assert.equal(context.runSyntheticDiagnostics, undefined);
+  const check = () => JSON.parse(JSON.stringify(context.checkStaging()));
+  assert.deepEqual(check(), { ok: false, code: 'ISOLATED_API_REQUIRED' });
+  assert.equal(batchCalls, 0);
+
+  props.set('TEST_MODE', 'isolated');
+  assert.deepEqual(check(), { ok: true, apiVersion: 1, checkedTabs: 10, portalOff: true });
+  portalEnabled = true;
+  assert.deepEqual(check(), { ok: false, code: 'PORTAL_NOT_READY', checkedTabs: 10 });
+  validHeaders = false;
+  assert.deepEqual(check(), { ok: false, code: 'INVALID_SCHEMA', checkedTabs: 1 });
+  readable = false;
+  assert.deepEqual(check(), { ok: false, code: 'SHEET_CHECK_FAILED' });
 });

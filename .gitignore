@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-gas/
+dist-gas-staging/
 playwright-report/
 test-results/
 .env*

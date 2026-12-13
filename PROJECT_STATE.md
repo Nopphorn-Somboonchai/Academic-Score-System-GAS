@@ -1,5 +1,32 @@
 # สถานะโครงการ
 
+## 12 ธันวาคม 2569 — GAS-05.01 Environment & Hosting
+
+**GAS-05.01 CLOSED — PASS** เจ้าของตรวจรับวันที่ 12 ธันวาคม 2569 การตรวจปิดงานยืนยันว่าอยู่ที่ `H:/06-Projects/Academic-Score-System-GAS` สาขา `main` และ `HEAD` ตรงกับ `main` บน `origin` ที่ `4b8886f` ชุดเปลี่ยนแปลง GAS-05.01 อยู่ใน working tree
+
+เลือก Apps Script HTML Service บนโครงการทดสอบแบบแยกเป็นโฮสต์สำหรับตรวจระบบด้วยข้อมูลสมมติ ใช้ Test deployments เพื่อให้เข้าถึงด้วยบัญชีที่มีสิทธิ์แก้ไขสคริปต์ ใช้ GitHub Pages สำหรับตรวจการเชื่อมต่อ `app.info` ตามขอบเขตเดิม เอกสาร GitHub ระบุให้หลีกเลี่ยงธุรกรรมอ่อนไหว เช่น การส่งรหัสผ่าน กรณีการใช้งานจริงยังรอข้อสรุปกับเจ้าของและคำตอบจาก GitHub หากจะใช้ Pages ต่อกับข้อมูลอ่อนไหว [คู่มือเว็บแอปของ Google](https://developers.google.com/apps-script/guides/web#test_a_web_app_deployment) [ข้อจำกัด GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits#usage-limits)
+
+| การตรวจ | ผลรอบนี้ |
+| --- | --- |
+| การสร้างไฟล์ | ผลเดิมของผู้ช่วยผ่าน `npm.cmd run build`, `npm.cmd run build:gas` และ `npm.cmd run build:gas:staging` เจ้าของยืนยันว่า build GAS ทั้งสองชุดผ่านด้วย |
+| การทดสอบในเครื่อง | ใช้ผลเดิม Node ผ่าน 197/197 และ Edge ผ่าน 13/13 ข้ามชุดถ่ายภาพ 9 รายการตามค่าปริยาย การตรวจหน้า HTML ของชุดทดสอบบน Edge ด้วย RPC จำลองผ่านทั้งกรณีสำเร็จ ปฏิเสธจากระบบ และเรียก RPC ไม่ได้ |
+| GitHub Actions | ตรวจยืนยันอีกครั้งว่างาน `48929157820` ของคอมมิต `f66a198` สำเร็จทั้ง build และ deploy งานนี้เป็นหลักฐานของ Pages ที่เผยแพร่อยู่ [ผล GitHub Actions](https://github.com/Nopphorn-Somboonchai/Academic-Score-System-GAS/actions/runs/48929157820) |
+| GitHub Pages และปลายทางตรวจการเชื่อมต่อ | Edge เปิดหน้าเว็บได้ HTTP 200 ช่องรหัสผ่านและปุ่มส่งแบบฟอร์มปิดอยู่ พบปลายทางตรวจการเชื่อมต่อในไฟล์ JavaScript ที่เผยแพร่ คำขอ `POST text/plain` สองรายการไม่มีคุกกี้หรือหัวข้อยืนยันตัวตน ทั้งคู่เปลี่ยนเส้นทาง 302 แล้วอ่าน JSON จาก `googleusercontent.com` ได้ด้วย CORS ผลคือ API รุ่น 1 ในโหมด `transportOnly: true` และคำสั่งนอกขอบเขตได้ `TRANSPORT_ONLY` [GitHub Pages ของโครงการ](https://nopphorn-somboonchai.github.io/Academic-Score-System-GAS/) |
+| การวินิจฉัย GAS และ Sheets จริง | เจ้าของรายงานจากผลตรวจรับว่า `initializeDatabase` และ `runSyntheticDiagnostics` ผ่าน ได้ `schemaTabs=10`, `syntheticChecksPassed=true`, `verifyMs=1055`, `deriveMs=1092`, `waitedMs=64` และ `lockHeldMs=14743` |
+| โฮสต์ทดสอบแบบแยก | เจ้าของติดตั้ง `Code.gs`, `appsscript.json` และ `Environment.html` ครบ ยืนยัน scope `spreadsheets.readonly`, `access=MYSELF`, `executeAs=USER_DEPLOYING` และ `TEST_MODE=isolated` เปิด `/dev` ด้วยบัญชีเจ้าของได้ผลผ่าน API รุ่น 1 หัวตาราง 10/10 และ Student Portal ปิด |
+| การเข้าถึงโดยไม่ลงชื่อเข้าใช้ | เจ้าของเปิด `/dev` และ Google Sheets ผ่าน Chrome Incognito โดยไม่ลงชื่อเข้าใช้ Google บังคับ Sign in ทั้งสองรายการ |
+| การตั้งค่าปลายทาง Pages | เจ้าของยืนยันว่า Script Properties ว่าง ตรวจเวิร์กโฟลว์คอมมิต `f66a198` แล้วพบว่าส่ง `vars.GAS_TRANSPORT_URL` เข้า build และผลตรวจไฟล์เผยแพร่กับปลายทางสอดคล้องกัน หลักฐานนี้ยืนยันการทำงานของ build ส่วนค่าปัจจุบันในหน้า Settings ของ GitHub ยังไม่ได้ตรวจโดยตรง |
+
+การตรวจปิดงานใช้ผลบน Google ที่เจ้าของรายงานและผลทดสอบอัตโนมัติเดิม `git diff --check` ผ่านเมื่อรวมไฟล์ใหม่ และไฟล์ build อยู่ในรายการที่ Git ละเว้น เวลาถือสิทธิ์ล็อกเป็นผลของชุดวินิจฉัยบน Google การวัดภาระงานอยู่ใน GAS-05.05
+
+**Commit Readiness — GO รอเจ้าของอนุมัติ** รอบตรวจปิดแก้เฉพาะ `PROJECT_STATE.md` และ `HANDOFF.md` คู่มือหัวข้อ 7 สอดคล้องกับขั้นตอนที่เจ้าของรายงาน ยังไม่มี Commit, Push หรือ Deploy จากรอบนี้ และ GAS-05.02 ยังไม่เริ่ม [คู่มือติดตั้งภาษาไทย](SETUP_GUIDE.md#7-ตรวจโฮสต์ทดสอบ-gas-0501)
+
+## 12 ธันวาคม 2569 — วางแผน GAS-05 เสร็จ
+
+- บันทึกลำดับ GAS-05.01–05.07 และจุดอนุมัติของเจ้าของไว้ใน [แผนส่งต่องาน](HANDOFF.md#แผน-gas-05-ที่เจ้าของกำหนด-12-ธันวาคม-2569) กำหนดให้ GAS-05.01 Environment & Hosting เป็นเฟสเดียวและปิดเมื่อผ่านเกณฑ์ทั้งหมด
+- ตรวจยืนยันก่อนแก้เอกสารว่าอยู่ที่ `H:/06-Projects/Academic-Score-System-GAS` สาขา `main` และมี working tree สะอาด โดย `HEAD` ตรงกับ `origin/main` ที่มีอยู่ในเครื่อง ณ `4b8886f` รีโมต `origin` ชี้ไปที่คลัง `Nopphorn-Somboonchai/Academic-Score-System-GAS`
+- สถานะ 05.01 คือ **วางแผนเสร็จ รอดำเนินการ** ยังไม่มีข้อสรุป Hosting หรือผลตรวจสภาพแวดล้อมรอบใหม่ ผลตรวจจริงที่บันทึกไว้ด้านล่างมาจากรอบก่อน งานรอบนี้แก้เฉพาะเอกสารในเครื่องและหยุดตามคำสั่งเจ้าของก่อนเปลี่ยนการตั้งค่า Google หรือเผยแพร่
+
 ## จุดส่งมอบ 10 ธันวาคม 2569
 
 - คำสั่ง V6 ย้ายงานยืนยันผลจริงที่ค้างจาก GAS-01 มาไว้ใน GAS-04 เจ้าของจะตั้งค่า Google ด้วยตนเองตาม [คู่มือติดตั้งภาษาไทย](SETUP_GUIDE.md)

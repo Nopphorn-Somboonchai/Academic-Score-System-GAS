@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ตรวจสภาพแวดล้อม GAS-05.01</title>
+  </head>
+  <body>
+    <main>
+      <h1>ตรวจสภาพแวดล้อม GAS-05.01</h1>
+      <button id="check" type="button">ตรวจการเชื่อมต่อ</button>
+      <p id="result" role="status" aria-live="polite"></p>
+    </main>
+    <script>
+      const button = document.querySelector('#check');
+      const result = document.querySelector('#result');
+
+      function showStatus(message) {
+        result.textContent = message;
+        button.disabled = false;
+      }
+
+      button.addEventListener('click', () => {
+        button.disabled = true;
+        result.textContent = 'กำลังตรวจ…';
+        google.script.run
+          .withSuccessHandler(response => {
+            if (response.ok) {
+              showStatus('ผ่าน | API รุ่น ' + response.apiVersion +
+                ' | หัวตาราง ' + response.checkedTabs + '/10 | Student Portal ปิด');
+            } else {
+              showStatus('ตรวจไม่ผ่าน | ' + response.code);
+            }
+          })
+          .withFailureHandler(() => showStatus('ตรวจไม่ผ่าน | CONNECTION_FAILED'))
+          .checkStaging();
+      });
+    </script>
+  </body>
+</html>
