@@ -16,7 +16,8 @@ import {
   evaluateRouteAccess,
   getHomeRouteForAuthState,
 } from './auth/auth-guard.js';
-import { createBrandMarkSvg, createContentLoadingOverlay, createEl } from './components/loading.js';
+import { createContentLoadingOverlay, createEl } from './components/loading.js';
+import brandIconUrl from './assets/brand-icon.png';
 import {
   OVERLAY_VARIANT,
   createGlobalProgressController,
@@ -104,8 +105,13 @@ function buildHeader(activePath, authState, { teacherMenu, onSignOut, signingOut
     className: 'app-brand',
     attrs: { href: `#${getHomeRouteForAuthState(authState)}` },
   });
-  const mark = createEl('span', { className: 'app-brand-mark' });
-  mark.append(createBrandMarkSvg());
+  const mark = createEl('span', { className: 'app-brand-mark app-brand-mark--icon' });
+  const icon = createEl('img', {
+    className: 'app-brand-icon',
+    attrs: { src: brandIconUrl, width: '40', height: '40', decoding: 'async' },
+  });
+  icon.alt = ''; // Decorative: the brand link already carries the app name.
+  mark.append(icon);
 
   const brandText = createEl('span', { className: 'app-brand-text' });
   const wordmark = createEl('span', { className: 'app-brand-wordmark' });

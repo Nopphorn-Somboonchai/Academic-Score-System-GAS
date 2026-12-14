@@ -38,7 +38,7 @@
 
 ### ไอคอนเว็บแอป Academic Score (14 ธันวาคม 2569)
 
-**IMPLEMENTED LOCALLY — WAITING FOR OWNER APPROVAL** งานแยก ไม่เปลี่ยนสถานะหรือ Roadmap ของ GAS-05.05+05.06 เพิ่มไอคอนและ `manifest.webmanifest` ใน `public/` ลิงก์ใน `index.html` และ `publicDir: false` ใน `gas/vite.config.js` ผลตรวจและข้อจำกัดอยู่ใน [สถานะโครงการ](PROJECT_STATE.md) ภาพต้นฉบับสองไฟล์ที่รากคลังยังไม่ถูกติดตามใน Git
+**IMPLEMENTED LOCALLY — WAITING FOR OWNER APPROVAL** งานแยก ไม่เปลี่ยนสถานะหรือ Roadmap ของ GAS-05.05+05.06 เพิ่มไอคอนและ `manifest.webmanifest` ใน `public/` ลิงก์ใน `index.html` ไอคอนที่หัวเว็บ (`src/assets/brand-icon.png`, `src/main.js`, `src/styles/design.css`) และ `publicDir: false` ใน `gas/vite.config.js` ผลตรวจและข้อจำกัดอยู่ใน [สถานะโครงการ](PROJECT_STATE.md) ภาพต้นฉบับสองไฟล์ที่รากคลังยังไม่ถูกติดตามใน Git
 
 ### ส่งต่องาน GAS-05.05+05.06 Migration & Readiness
 

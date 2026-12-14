@@ -9,6 +9,7 @@
 | `public/` (ใหม่) | `favicon.ico` (16/32/48), `favicon-32x32.png`, `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` และ `manifest.webmanifest` ชื่อ Academic Score ใช้ URL แบบสัมพัทธ์จึงใช้ได้ทั้ง base `/` (Vercel) และ `/Academic-Score-System-GAS/` (Pages) |
 | `index.html` | แทน favicon SVG แบบ data URI เดิมด้วยลิงก์ favicon, apple-touch-icon, manifest และ `apple-mobile-web-app-title` |
 | `gas/vite.config.js` | `publicDir: false` เพื่อไม่ให้ไฟล์ไอคอนถูกคัดลอกเข้า `dist-gas*` |
+| `src/assets/brand-icon.png` (ใหม่), `src/main.js`, `src/styles/design.css` | ตามคำขอเพิ่มเติมของเจ้าของ เครื่องหมายแบรนด์ที่หัวเว็บเปลี่ยนจาก SVG เป็นภาพไอคอน 120×120 (แสดง 40 px, มือถือ 36 px) มุมโค้ง ไม่ถูกตัดเป็นวงกลม หน้าโหลดยังใช้ SVG เดิม ใน `build:gas:app` ภาพถูกฝังเป็น data URI |
 
 ผลตรวจ: `npm run build`, build แบบ `VERCEL=1`, `build:gas`, `build:gas:staging`, `build:gas:app` ผ่าน `dist-gas*` มีไฟล์ชุดเดิม `dist-gas/Code.gs` SHA-256 เท่าเดิม ตรวจใน Edge ทั้งสอง base ลิงก์ไอคอนและไอคอนใน manifest ตอบ 200 ขนาดตรงที่ประกาศ manifest ไม่มี error `Page.getInstallabilityErrors` ว่าง ไม่มี 4xx และ `Application.html` ใน iframe ไม่ขอไฟล์ไอคอน ยังไม่ได้ตรวจการติดตั้งบน Windows, Android, iOS จริง และบน Vercel จริง (NOT RUN) ไม่ได้รันชุดทดสอบระบบคะแนนซ้ำ
 
