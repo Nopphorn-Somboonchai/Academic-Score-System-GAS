@@ -36,6 +36,10 @@
 
 **CLOSED — PASS WITH NOTES** เจ้าของยืนยันเมื่อ 13 ธันวาคม 2569 ว่า Reload แล้ว Login ใหม่พบข้อมูลเดิม, Logout ผ่าน, คำขอ `admin.data` ที่ไม่มีโทเคนผ่าน `google.script.run` ในบริบท `userHtmlFrame` ได้ `UNAUTHORIZED` และ `/dev` ใน Incognito ถูกบังคับ Sign in ผลหน้าเว็บ การเข้าสู่ระบบ แดชบอร์ด การอ่านเขียน Sheets และ Portal OFF ยืนยันไว้ก่อนแล้ว ไม่ต้องตรวจ 05.02 ซ้ำ [สถานะโครงการ](PROJECT_STATE.md)
 
+### ไอคอนเว็บแอป Academic Score (14 ธันวาคม 2569)
+
+**IMPLEMENTED LOCALLY — WAITING FOR OWNER APPROVAL** งานแยก ไม่เปลี่ยนสถานะหรือ Roadmap ของ GAS-05.05+05.06 เพิ่มไอคอนและ `manifest.webmanifest` ใน `public/` ลิงก์ใน `index.html` และ `publicDir: false` ใน `gas/vite.config.js` ผลตรวจและข้อจำกัดอยู่ใน [สถานะโครงการ](PROJECT_STATE.md) ภาพต้นฉบับสองไฟล์ที่รากคลังยังไม่ถูกติดตามใน Git
+
 ### ส่งต่องาน GAS-05.05+05.06 Migration & Readiness
 
 **IMPLEMENTED LOCALLY — WAITING FOR OWNER COMMIT APPROVAL (13 ธันวาคม 2569)** ตาม GAS-OD18 และ GAS-OD19 ยังไม่ได้ Commit, Push หรือ Deploy Portal ยังปิด ผลทดสอบและรายละเอียดอยู่ใน [สถานะโครงการ](PROJECT_STATE.md)

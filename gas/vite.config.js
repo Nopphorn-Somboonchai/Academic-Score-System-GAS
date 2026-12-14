@@ -30,6 +30,8 @@ export default defineConfig(({ mode }) => {
   if (staging) manifest.oauthScopes = ['https://www.googleapis.com/auth/spreadsheets.readonly'];
 
   return {
+    // The web app icons in public/ belong to the frontend build, not the Apps Script bundles.
+    publicDir: false,
     plugins: [{
       name: 'apps-script-manifest',
       generateBundle() {

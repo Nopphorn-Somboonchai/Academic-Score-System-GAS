@@ -1,5 +1,17 @@
 # สถานะโครงการ
 
+## 14 ธันวาคม 2569 — ไอคอนเว็บแอป Academic Score (งานแยก ไม่เปลี่ยนสถานะ GAS-05.05+05.06)
+
+**IMPLEMENTED LOCALLY — WAITING FOR OWNER APPROVAL** ตามคำสั่งเจ้าของ ใช้ภาพต้นฉบับ `Designing_Academic_Score_app_icon_2.png` (PNG จริง 1254×1254 RGB) ย่อขนาดอย่างเดียว ไม่ตัดหรือออกแบบใหม่ ไม่ได้ Commit, Push หรือ Deploy
+
+| ไฟล์ | สิ่งที่เปลี่ยน |
+| --- | --- |
+| `public/` (ใหม่) | `favicon.ico` (16/32/48), `favicon-32x32.png`, `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` และ `manifest.webmanifest` ชื่อ Academic Score ใช้ URL แบบสัมพัทธ์จึงใช้ได้ทั้ง base `/` (Vercel) และ `/Academic-Score-System-GAS/` (Pages) |
+| `index.html` | แทน favicon SVG แบบ data URI เดิมด้วยลิงก์ favicon, apple-touch-icon, manifest และ `apple-mobile-web-app-title` |
+| `gas/vite.config.js` | `publicDir: false` เพื่อไม่ให้ไฟล์ไอคอนถูกคัดลอกเข้า `dist-gas*` |
+
+ผลตรวจ: `npm run build`, build แบบ `VERCEL=1`, `build:gas`, `build:gas:staging`, `build:gas:app` ผ่าน `dist-gas*` มีไฟล์ชุดเดิม `dist-gas/Code.gs` SHA-256 เท่าเดิม ตรวจใน Edge ทั้งสอง base ลิงก์ไอคอนและไอคอนใน manifest ตอบ 200 ขนาดตรงที่ประกาศ manifest ไม่มี error `Page.getInstallabilityErrors` ว่าง ไม่มี 4xx และ `Application.html` ใน iframe ไม่ขอไฟล์ไอคอน ยังไม่ได้ตรวจการติดตั้งบน Windows, Android, iOS จริง และบน Vercel จริง (NOT RUN) ไม่ได้รันชุดทดสอบระบบคะแนนซ้ำ
+
 ## 13 ธันวาคม 2569 — GAS-05.05+05.06 Migration & Readiness (Vercel)
 
 **IMPLEMENTED LOCALLY — WAITING FOR OWNER COMMIT APPROVAL** ตาม [GAS-OD18 และ GAS-OD19](DECISIONS.md) หน้าเว็บใช้งานจริงย้ายไป Vercel Hobby Backend เป็นเว็บแอป Apps Script แบบ `doPost` ฐานข้อมูลเป็น Google Sheets ส่วนตัว ยังไม่ได้ Commit, Push หรือ Deploy Portal ยังปิด ผลตรวจรับ GAS-05.01–05.04 คงไว้ตามสภาพแวดล้อมที่ทดสอบจริง คือ `/dev` ผ่าน `google.script.run` บนโครงการทดสอบแยก
