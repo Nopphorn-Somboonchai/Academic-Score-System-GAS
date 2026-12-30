@@ -28,11 +28,16 @@ import {
   mapScoreServiceError,
 } from '../services/score-service.js';
 import {
+  applyScoreTableHeight,
   buildCellKey,
   buildCellDetailEditorPanel,
   buildConflictComparisonPanel,
   buildEditableScoreTable,
   buildPastePreviewDialog,
+  buildScoreTableExpandControl,
+  getStoredScoreTableRows,
+  saveScoreTableRows,
+  syncScoreTableExpandControl,
   updateRowSummaryCells,
   updateScoreCellMetaElement,
 } from '../components/score-table.js';
@@ -285,6 +290,7 @@ export function createScoreEntryPageController({
   let activeCourseId = null;
   let activeTeacherUid = null;
   let loadToken = 0;
+  let heightSyncFrameId = null;
 
   let state = createInitialState();
 
@@ -309,6 +315,7 @@ export function createScoreEntryPageController({
         category: 'all',
         search: '',
       },
+      tableRowLimit: getStoredScoreTableRows(),
       bulkPanelOpen: false,
       bulkSelectedStudentIds: new Set(),
       bulkForm: {
@@ -330,6 +337,61 @@ export function createScoreEntryPageController({
       confirmingGrades: false,
       gradeBanner: null,
     };
+  }
+
+  function syncScoreTableHeight() {
+    if (!rootContainer || !mounted) {
+      return;
+    }
+    const wrapEl = rootContainer.querySelector('[data-role="score-table-wrap"]');
+    if (wrapEl) {
+      applyScoreTableHeight(wrapEl, state.tableRowLimit);
+    }
+  }
+
+  function cancelScheduledHeightSync() {
+    if (heightSyncFrameId !== null && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+      window.cancelAnimationFrame(heightSyncFrameId);
+    }
+    heightSyncFrameId = null;
+  }
+
+  function scheduleScoreTableHeightSync() {
+    if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+      return;
+    }
+    cancelScheduledHeightSync();
+    heightSyncFrameId = window.requestAnimationFrame(() => {
+      heightSyncFrameId = null;
+      syncScoreTableHeight();
+    });
+  }
+
+  function handleWindowResize() {
+    scheduleScoreTableHeightSync();
+  }
+
+  function syncResizeListener(enabled) {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    if (enabled) {
+      window.addEventListener('resize', handleWindowResize);
+    } else {
+      window.removeEventListener('resize', handleWindowResize);
+      cancelScheduledHeightSync();
+    }
+  }
+
+  function handleSelectTableRows(nextRows) {
+    const normalized = saveScoreTableRows(nextRows);
+    state.tableRowLimit = normalized;
+    if (!rootContainer || !mounted) {
+      return;
+    }
+    const controlEl = rootContainer.querySelector('[data-role="score-table-expand-control"]');
+    syncScoreTableExpandControl(controlEl, normalized);
+    syncScoreTableHeight();
   }
 
   function hasUnsavedChanges() {
@@ -364,6 +426,7 @@ export function createScoreEntryPageController({
     activeCourseId = null;
     activeTeacherUid = null;
     state = createInitialState();
+    syncResizeListener(false);
     syncBeforeUnloadListener();
     if (rootContainer) {
       rootContainer.replaceChildren();
@@ -1817,14 +1880,24 @@ export function createScoreEntryPageController({
       );
     }
 
-    // Grid hint & counts
+    // Grid hint, counts & table height expand controls
     const roomObj = state.classrooms.find((r) => r.id === state.selectedClassroomId);
-    gridCard.append(
+    const tableMetaBar = createEl('div', { className: 'score-table-meta-bar' });
+    tableMetaBar.append(
       createEl('p', {
-        className: 'app-result-count app-muted',
+        className: 'app-result-count app-muted mb-0',
         text: `ห้อง ${roomObj?.name || '—'} · แสดงนักเรียน ${visibleStudents.length}/${state.students.length} คน · แสดงรายการประเมิน ${visibleAssessments.length}/${activeAssessments.length} รายการ · ปุ่ม Enter/Tab/ลูกศร เลื่อนช่อง, F2 แก้สถานะ/หมายเหตุ, วางหลายเซลล์จาก Excel ได้โดยตรง (ช่องว่าง = รอประเมิน, 0 = ได้ศูนย์คะแนน)`,
       })
     );
+    if (visibleStudents.length > 0 && visibleAssessments.length > 0) {
+      tableMetaBar.append(
+        buildScoreTableExpandControl({
+          activeRows: state.tableRowLimit,
+          onChange: handleSelectTableRows,
+        })
+      );
+    }
+    gridCard.append(tableMetaBar);
 
     if (visibleStudents.length === 0) {
       gridCard.append(
@@ -1938,6 +2011,10 @@ export function createScoreEntryPageController({
       fragment.append(buildGradePanel());
     }
     rootContainer.replaceChildren(fragment);
+    syncScoreTableHeight();
+    if (!rootContainer.isConnected) {
+      scheduleScoreTableHeightSync();
+    }
 
     if (showBulkControls) {
       syncBulkSelection(visibleStudents);
@@ -1974,11 +2051,21 @@ export function createScoreEntryPageController({
       activeTeacherUid = nextTeacherUid;
       loadRoomData(null);
     } else if (!state.course && !state.loading) {
+      state.tableRowLimit = getStoredScoreTableRows();
       loadRoomData(state.selectedClassroomId);
     } else {
+      state.tableRowLimit = getStoredScoreTableRows();
       render();
     }
 
+    syncResizeListener(true);
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (mounted) {
+          syncScoreTableHeight();
+        }
+      });
+    }
     syncBeforeUnloadListener();
     return rootContainer;
   }
@@ -1986,6 +2073,7 @@ export function createScoreEntryPageController({
   function unmount() {
     mounted = false;
     progress.detach();
+    syncResizeListener(false);
     syncBeforeUnloadListener();
   }
 

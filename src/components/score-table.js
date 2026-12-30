@@ -22,6 +22,226 @@ const CATEGORY_SHORT_LABELS = Object.freeze({
   final: 'ปลายภาค',
 });
 
+export const SCORE_TABLE_ROW_OPTIONS = Object.freeze([20, 30, 50]);
+export const DEFAULT_SCORE_TABLE_ROWS = 20;
+export const SCORE_TABLE_ROWS_STORAGE_KEY = 'kt-score-table-rows';
+
+const FALLBACK_HEADER_HEIGHT_PX = 64;
+const FALLBACK_ROW_HEIGHT_PX = 86;
+const FALLBACK_SCROLLBAR_PX = 18;
+const FALLBACK_BORDER_VERTICAL_PX = 2;
+
+export function normalizeScoreTableRows(value) {
+  const parsed = typeof value === 'number' ? value : Number(String(value ?? '').trim());
+  return SCORE_TABLE_ROW_OPTIONS.includes(parsed) ? parsed : DEFAULT_SCORE_TABLE_ROWS;
+}
+
+function getDefaultStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function getStoredScoreTableRows(storage = getDefaultStorage()) {
+  try {
+    return normalizeScoreTableRows(storage?.getItem(SCORE_TABLE_ROWS_STORAGE_KEY));
+  } catch {
+    return DEFAULT_SCORE_TABLE_ROWS;
+  }
+}
+
+export function saveScoreTableRows(value, storage = getDefaultStorage()) {
+  const normalized = normalizeScoreTableRows(value);
+  try {
+    storage?.setItem(SCORE_TABLE_ROWS_STORAGE_KEY, String(normalized));
+  } catch {
+    // Presentation preference only; switching still works when storage is blocked.
+  }
+  return normalized;
+}
+
+export function computeScoreTableMaxHeight({
+  rowLimit,
+  headerHeight = 0,
+  rowHeights = [],
+  horizontalScrollbarHeight = 0,
+  borderVertical = FALLBACK_BORDER_VERTICAL_PX,
+} = {}) {
+  const limit = normalizeScoreTableRows(rowLimit);
+  const totalRows = Array.isArray(rowHeights) ? rowHeights.length : 0;
+
+  if (totalRows > 0 && totalRows <= limit) {
+    return {
+      rowLimit: limit,
+      mode: 'fit-all',
+      maxHeightPx: null,
+    };
+  }
+
+  const sliceHeights = totalRows > 0 ? rowHeights.slice(0, limit) : [];
+  const measuredHeader = Number.isFinite(headerHeight) && headerHeight > 0 ? headerHeight : 0;
+  let measuredRows = 0;
+  let validMeasuredCount = 0;
+  for (const height of sliceHeights) {
+    if (Number.isFinite(height) && height > 0) {
+      measuredRows += height;
+      validMeasuredCount += 1;
+    }
+  }
+
+  const scrollbarPx =
+    Number.isFinite(horizontalScrollbarHeight) && horizontalScrollbarHeight >= 0
+      ? horizontalScrollbarHeight
+      : 0;
+  const borderPx =
+    Number.isFinite(borderVertical) && borderVertical >= 0
+      ? borderVertical
+      : FALLBACK_BORDER_VERTICAL_PX;
+
+  if (measuredHeader > 0 && validMeasuredCount === limit) {
+    return {
+      rowLimit: limit,
+      mode: 'capped',
+      maxHeightPx: Math.ceil(measuredHeader + measuredRows + scrollbarPx + borderPx),
+    };
+  }
+
+  return {
+    rowLimit: limit,
+    mode: 'capped',
+    maxHeightPx: Math.ceil(
+      FALLBACK_HEADER_HEIGHT_PX +
+        limit * FALLBACK_ROW_HEIGHT_PX +
+        (scrollbarPx || FALLBACK_SCROLLBAR_PX) +
+        borderPx
+    ),
+  };
+}
+
+function measureBorderVertical(wrapEl) {
+  if (typeof globalThis.getComputedStyle !== 'function') {
+    return FALLBACK_BORDER_VERTICAL_PX;
+  }
+  const style = globalThis.getComputedStyle(wrapEl);
+  const top = Number.parseFloat(style.borderTopWidth) || 0;
+  const bottom = Number.parseFloat(style.borderBottomWidth) || 0;
+  return top + bottom;
+}
+
+function measureHorizontalScrollbarHeight(wrapEl, borderVertical) {
+  if (
+    typeof wrapEl.offsetHeight !== 'number' ||
+    typeof wrapEl.clientHeight !== 'number' ||
+    wrapEl.scrollWidth <= wrapEl.clientWidth
+  ) {
+    return 0;
+  }
+  return Math.max(0, wrapEl.offsetHeight - wrapEl.clientHeight - borderVertical);
+}
+
+export function applyScoreTableHeight(wrapEl, rowLimit) {
+  if (!wrapEl) {
+    return null;
+  }
+  const limit = normalizeScoreTableRows(rowLimit);
+  const table = wrapEl.querySelector('.score-grid-table');
+  const thead = table?.querySelector('thead');
+  const rows = table ? Array.from(table.querySelectorAll('tbody tr')) : [];
+  const borderVertical = measureBorderVertical(wrapEl);
+  const horizontalScrollbarHeight = measureHorizontalScrollbarHeight(wrapEl, borderVertical);
+  const headerHeight = thead ? thead.getBoundingClientRect().height : 0;
+  const rowHeights = rows.map((row) => row.getBoundingClientRect().height);
+
+  const layout = computeScoreTableMaxHeight({
+    rowLimit: limit,
+    headerHeight,
+    rowHeights,
+    horizontalScrollbarHeight,
+    borderVertical,
+  });
+
+  wrapEl.dataset.tableRows = String(layout.rowLimit);
+  wrapEl.dataset.tableHeightMode = layout.mode;
+  if (layout.mode === 'fit-all' || layout.maxHeightPx === null) {
+    wrapEl.classList.add('score-table-wrap--expanded-all');
+    wrapEl.style.maxHeight = '';
+    return layout;
+  }
+
+  wrapEl.classList.remove('score-table-wrap--expanded-all');
+  wrapEl.style.maxHeight = `${layout.maxHeightPx}px`;
+
+  // If capping the height introduced a vertical scrollbar that in turn caused a horizontal
+  // scrollbar to appear, expand by the newly added horizontal scrollbar thickness once.
+  const nextScrollbarHeight = measureHorizontalScrollbarHeight(wrapEl, borderVertical);
+  if (nextScrollbarHeight > horizontalScrollbarHeight) {
+    const adjusted = layout.maxHeightPx + Math.ceil(nextScrollbarHeight - horizontalScrollbarHeight);
+    wrapEl.style.maxHeight = `${adjusted}px`;
+    return {
+      ...layout,
+      maxHeightPx: adjusted,
+    };
+  }
+  return layout;
+}
+
+export function syncScoreTableExpandControl(controlEl, activeRows) {
+  if (!controlEl) {
+    return;
+  }
+  const active = normalizeScoreTableRows(activeRows);
+  for (const btn of controlEl.querySelectorAll('[data-action="set-score-table-rows"]')) {
+    const value = normalizeScoreTableRows(btn.dataset.rows);
+    const isSelected = value === active;
+    btn.className = isSelected
+      ? 'app-btn app-btn--sm app-btn--primary score-expand-btn'
+      : 'app-btn app-btn--sm app-btn--secondary score-expand-btn';
+    btn.setAttribute('aria-pressed', String(isSelected));
+  }
+}
+
+export function buildScoreTableExpandControl({ activeRows, onChange }) {
+  const active = normalizeScoreTableRows(activeRows);
+  const group = createEl('div', {
+    className: 'score-expand-control',
+    attrs: {
+      role: 'group',
+      'aria-label': 'ขยายความสูงตารางแสดงจำนวนนักเรียน',
+      'data-role': 'score-table-expand-control',
+    },
+  });
+  group.append(
+    createEl('span', {
+      className: 'score-expand-label app-muted',
+      text: 'ขยายตาราง',
+    })
+  );
+  for (const count of SCORE_TABLE_ROW_OPTIONS) {
+    const isSelected = count === active;
+    const btn = createEl('button', {
+      className: isSelected
+        ? 'app-btn app-btn--sm app-btn--primary score-expand-btn'
+        : 'app-btn app-btn--sm app-btn--secondary score-expand-btn',
+      text: `${count} คน`,
+      attrs: {
+        type: 'button',
+        'aria-pressed': String(isSelected),
+        'data-action': 'set-score-table-rows',
+        'data-rows': String(count),
+      },
+    });
+    btn.addEventListener('click', () => {
+      if (typeof onChange === 'function') {
+        onChange(count);
+      }
+    });
+    group.append(btn);
+  }
+  return group;
+}
+
 function createEl(tag, options = {}) {
   const el = document.createElement(tag);
   if (options.className) {

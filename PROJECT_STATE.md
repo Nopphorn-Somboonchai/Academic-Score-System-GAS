@@ -1,5 +1,20 @@
 # สถานะโครงการ
 
+## 30 ธันวาคม 2569 — ขยายความสูงตารางกรอกคะแนนลงด้านล่าง 20 / 30 / 50 คน (งานแยก ไม่เปลี่ยนสถานะ GAS-05.05+05.06)
+
+**COMMITTED & PUSHED BY OWNER APPROVAL (NOT DEPLOYED)** ตามคำขอและคำอนุมัติแผนและคำอนุมัติ Commit/Push ของเจ้าของ (ค่าเริ่มต้น `20 คน`, ตัวเลือก `20 คน / 30 คน / 50 คน` แบบปุ่มแคปซูลด้านขวาเหนือตาราง และจำค่าการแสดงผลใน `localStorage`) เป็นงานฝั่งหน้าเว็บเท่านั้น ไม่แก้ Backend `gas/`, Schema, Auth, Student Portal หรือ Logic การคำนวณ/บันทึกคะแนน ยังไม่ได้ Deploy
+
+| ไฟล์ | สิ่งที่เปลี่ยน |
+| --- | --- |
+| `src/components/score-table.js` | เพิ่ม Allowlist `SCORE_TABLE_ROW_OPTIONS` (`[20, 30, 50]`), ค่าเริ่มต้น `20`, ตัวอ่าน/เขียน `localStorage` แบบปลอดภัยใต้คีย์ `kt-score-table-rows` (เก็บเฉพาะตัวเลือกการแสดงผล ไม่มีข้อมูลนักเรียน), ฟังก์ชันคำนวณความสูงจริงจากแถวใน DOM `computeScoreTableMaxHeight` และ `applyScoreTableHeight` (กรณีจำนวนนักเรียน `<=` ค่าที่เลือกให้ขยายครบทุกแถวโดยไม่มีสโครลแนวตั้งภายใน, กรณีมากกว่าให้พอดีแถวที่ `N` ไม่ตัดครึ่งแถว), และตัวสร้างแถบปุ่มแคปซูล `buildScoreTableExpandControl` / `syncScoreTableExpandControl` |
+| `src/pages/score-entry.js` | เพิ่ม state `tableRowLimit`, แถบหัวตาราง `.score-table-meta-bar` รวมปุ่ม `20 คน / 30 คน / 50 คน` เหนือตาราง, สลับขนาดแบบ in-place โดยไม่รีเรนเดอร์ตารางใหม่ (รักษาค่าที่พิมพ์ค้างและตำแหน่งเลื่อนแนวนอน), และซิงก์ความสูงเมื่อโหลดข้อมูล กรองรายชื่อ โหลดฟอนต์เสร็จ หรือปรับขนาดหน้าจอพร้อมล้าง listener เมื่อ `unmount` |
+| `src/styles/pages.css`, `src/styles/print.css` | เพิ่มสไตล์ `.score-table-meta-bar`, `.score-expand-control`, `.score-expand-btn`, `.score-table-wrap--expanded-all` รองรับ Day/Night และจอ 390px และซ่อนแถบปุ่มกับปลด `max-height` ใน `@media print` |
+| `tests/unit/score-entry-view.test.js`, `tests/e2e/workflow.spec.js` | เพิ่ม Unit Test 2 รายการ (Allowlist/`localStorage` fallback และสูตรคำนวณความสูง `fit-all`/`capped`/fallback) และ E2E Test 1 รายการบนห้องสมมติ `ม.6/1` (40 คน) ตรวจการสลับ `20 → 30 → 50 คน`, การคงค่าที่ยังไม่บันทึก และการจำค่าหลังรีโหลด |
+
+ผลตรวจ: `npm.cmd test` ผ่าน **222/222** (46 suites), `npm.cmd run test:browser` (Edge, API จำลองในเครื่อง) ผ่าน **17/17** (ข้ามชุดถ่ายภาพ 9 รายการตามค่าปริยาย รวมตรวจไม่ล้นแนวนอนที่จอ 390px, งานกรอกแบบกลุ่ม, Excel paste และ `Application.html` ใน iframe sandbox), Build ทั้งสี่ชุด (`build`, `build:gas`, `build:gas:staging`, `build:gas:app`) ผ่าน `dist-gas/Code.gs` SHA-256 คงเดิม (`F5D2C033610E725CC787E03A73D78F2B219098A85B80D551A24FFD2741E0339A`) และ `git diff --check` ผ่าน
+
+ข้อจำกัด: ยังไม่ได้ตรวจบน Vercel หรือ Google จริง และยังไม่ได้ตรวจบนโหมดพิมพ์จริง (NOT RUN) เมื่อขยายตารางสูงกว่าความสูงหน้าจอ หัวตารางคอลัมน์ (`thead`) จะเลื่อนตามกรอบตารางเมื่อเลื่อนหน้าเว็บลง ส่วนแถบปุ่มบันทึกด้านล่าง (`.score-sticky-actions`) และคอลัมน์ตรึงด้านซ้ายยังคงตรึงอยู่ตามเดิม
+
 ## 14 ธันวาคม 2569 — ไอคอนเว็บแอป Academic Score (งานแยก ไม่เปลี่ยนสถานะ GAS-05.05+05.06)
 
 **IMPLEMENTED LOCALLY — WAITING FOR OWNER APPROVAL** ตามคำสั่งเจ้าของ ใช้ภาพต้นฉบับ `Designing_Academic_Score_app_icon_2.png` (PNG จริง 1254×1254 RGB) ย่อขนาดอย่างเดียว ไม่ตัดหรือออกแบบใหม่ ไม่ได้ Commit, Push หรือ Deploy

@@ -99,6 +99,89 @@ test('score entry validates, saves only changed cells, and grades are confirmed 
   expect(errors).toEqual([]);
 });
 
+test('score entry table expands downward for 20, 30, and 50 students and persists in localStorage', async ({ page }) => {
+  const errors = collectConsoleErrors(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await loginAsTeacher(page);
+  await selectCourse(page, 'ฟิสิกส์ 5');
+  await page.evaluate(() => localStorage.removeItem('kt-score-table-rows'));
+  await openTeacherPage(page, '/teacher/scores');
+
+  const wrap = page.locator('[data-role="score-table-wrap"]');
+  const control = page.locator('[data-role="score-table-expand-control"]');
+  const btn20 = control.locator('[data-rows="20"]');
+  const btn30 = control.locator('[data-rows="30"]');
+  const btn50 = control.locator('[data-rows="50"]');
+  await expect(wrap).toBeVisible();
+  await expect(btn20).toHaveAttribute('aria-pressed', 'true');
+  await expect(wrap).toHaveAttribute('data-table-rows', '20');
+  await expect(wrap).toHaveAttribute('data-table-height-mode', 'capped');
+
+  const measureWrap = () => wrap.evaluate((el) => {
+    const rows = Array.from(el.querySelectorAll('tbody tr'));
+    const rect = el.getBoundingClientRect();
+    const row20Bottom = rows[19] ? rows[19].getBoundingClientRect().bottom - rect.top : 0;
+    const row30Bottom = rows[29] ? rows[29].getBoundingClientRect().bottom - rect.top : 0;
+    return {
+      rowCount: rows.length,
+      clientHeight: el.clientHeight,
+      scrollHeight: el.scrollHeight,
+      row20Bottom,
+      row30Bottom,
+    };
+  });
+
+  // Room ม.6/1 has 40 synthetic students: 20 rows fit completely with rows 21-40 scrollable inside.
+  const m20 = await measureWrap();
+  expect(m20.rowCount).toBe(40);
+  expect(m20.clientHeight).toBeGreaterThanOrEqual(Math.floor(m20.row20Bottom) - 1);
+  expect(m20.scrollHeight).toBeGreaterThan(m20.clientHeight);
+
+  // An unsaved typed value must survive switching table expand size without full re-render loss.
+  const firstCell = page.locator('input[data-student-id="10001"][data-assessment-id="phy5-w11"]');
+  await firstCell.fill('7.5');
+
+  await btn30.click();
+  await expect(btn30).toHaveAttribute('aria-pressed', 'true');
+  await expect(btn20).toHaveAttribute('aria-pressed', 'false');
+  await expect(wrap).toHaveAttribute('data-table-rows', '30');
+  await expect(wrap).toHaveAttribute('data-table-height-mode', 'capped');
+  await expect(firstCell).toHaveValue('7.5');
+  expect(await page.evaluate(() => localStorage.getItem('kt-score-table-rows'))).toBe('30');
+
+  const m30 = await measureWrap();
+  expect(m30.clientHeight).toBeGreaterThan(m20.clientHeight);
+  expect(m30.clientHeight).toBeGreaterThanOrEqual(Math.floor(m30.row30Bottom) - 1);
+  expect(m30.scrollHeight).toBeGreaterThan(m30.clientHeight);
+
+  // 40 <= 50: expands to fit all 40 students with no inner vertical scrollbar.
+  await btn50.click();
+  await expect(btn50).toHaveAttribute('aria-pressed', 'true');
+  await expect(wrap).toHaveAttribute('data-table-rows', '50');
+  await expect(wrap).toHaveAttribute('data-table-height-mode', 'fit-all');
+  await expect(wrap).toHaveClass(/score-table-wrap--expanded-all/);
+  await expect(firstCell).toHaveValue('7.5');
+  expect(await page.evaluate(() => localStorage.getItem('kt-score-table-rows'))).toBe('50');
+
+  const m50 = await measureWrap();
+  expect(m50.clientHeight).toBeGreaterThan(m30.clientHeight);
+  expect(m50.scrollHeight).toBeLessThanOrEqual(m50.clientHeight + 2);
+
+  // Reloading restores the saved 50-row preference from localStorage.
+  await page.locator('[data-action="discard-edits"]').first().click();
+  await page.locator('[data-action="confirm-inline-dialog"]').click();
+  await page.reload();
+  await loginAsTeacher(page);
+  await selectCourse(page, 'ฟิสิกส์ 5');
+  await openTeacherPage(page, '/teacher/scores');
+  await expect(page.locator('[data-role="score-table-expand-control"] [data-rows="50"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-role="score-table-wrap"]')).toHaveAttribute('data-table-rows', '50');
+  await expect(page.locator('[data-role="score-table-wrap"]')).toHaveAttribute('data-table-height-mode', 'fit-all');
+
+  await page.evaluate(() => localStorage.removeItem('kt-score-table-rows'));
+  expect(errors).toEqual([]);
+});
+
 test('Portal switch: closed by default, open shows every enrolled course without names or notes', async ({ page }) => {
   const errors = collectConsoleErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });

@@ -59,7 +59,8 @@
   .kt-overlay-fullscreen,
   .kt-overlay-content,
   .kt-topbar-progress,
-  .kt-loading-ui {
+  .kt-loading-ui,
+  .score-expand-control {
     display: none !important;
   }
 
@@ -89,6 +90,11 @@
 
   /* Dense tables: print in full, sticky columns back in flow, rows kept whole. */
   .table-scroll-x {
+    overflow: visible;
+  }
+
+  .score-table-wrap {
+    max-height: none !important;
     overflow: visible;
   }
 

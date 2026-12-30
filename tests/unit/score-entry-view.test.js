@@ -7,6 +7,15 @@ import {
   normalizeDraftEntry,
 } from '../../src/utils/score-grid.js';
 import {
+  DEFAULT_SCORE_TABLE_ROWS,
+  SCORE_TABLE_ROW_OPTIONS,
+  SCORE_TABLE_ROWS_STORAGE_KEY,
+  computeScoreTableMaxHeight,
+  getStoredScoreTableRows,
+  normalizeScoreTableRows,
+  saveScoreTableRows,
+} from '../../src/components/score-table.js';
+import {
   buildConflictComparisonViewModel,
   buildScoreRowSummary,
   filterScoreSheetStudents,
@@ -183,5 +192,83 @@ describe('Seam 7C: score-entry pure view-models', () => {
     });
     assert.equal(retryState.canSave, true);
     assert.match(retryState.saveButtonLabel, /ลองบันทึกแถวที่ค้างใหม่/);
+  });
+
+  test('normalizes and persists expandable score table row options (20, 30, 50) safely', () => {
+    assert.deepEqual(SCORE_TABLE_ROW_OPTIONS, [20, 30, 50]);
+    assert.equal(DEFAULT_SCORE_TABLE_ROWS, 20);
+    assert.equal(normalizeScoreTableRows(20), 20);
+    assert.equal(normalizeScoreTableRows('30'), 30);
+    assert.equal(normalizeScoreTableRows(' 50 '), 50);
+
+    for (const invalid of [null, undefined, '', 'default', '10', '40', 100, -20, Number.NaN]) {
+      assert.equal(normalizeScoreTableRows(invalid), 20);
+    }
+
+    const backing = new Map();
+    const memoryStorage = {
+      getItem: (key) => (backing.has(key) ? backing.get(key) : null),
+      setItem: (key, value) => backing.set(key, String(value)),
+    };
+    assert.equal(getStoredScoreTableRows(memoryStorage), 20);
+    assert.equal(saveScoreTableRows(30, memoryStorage), 30);
+    assert.equal(backing.get(SCORE_TABLE_ROWS_STORAGE_KEY), '30');
+    assert.equal(getStoredScoreTableRows(memoryStorage), 30);
+
+    assert.equal(saveScoreTableRows('999', memoryStorage), 20);
+    assert.equal(backing.get(SCORE_TABLE_ROWS_STORAGE_KEY), '20');
+
+    const throwingStorage = {
+      getItem() {
+        throw new Error('blocked');
+      },
+      setItem() {
+        throw new Error('blocked');
+      },
+    };
+    assert.equal(getStoredScoreTableRows(throwingStorage), 20);
+    assert.equal(saveScoreTableRows(50, throwingStorage), 50);
+  });
+
+  test('computes exact expandable table max-height for fit-all, capped, and unmeasured fallback states', () => {
+    // 31 students with 50-row setting -> expand to fit all without inner vertical scroll
+    const fitAll = computeScoreTableMaxHeight({
+      rowLimit: 50,
+      headerHeight: 62,
+      rowHeights: Array.from({ length: 31 }, () => 84),
+      horizontalScrollbarHeight: 16,
+      borderVertical: 2,
+    });
+    assert.deepEqual(fitAll, { rowLimit: 50, mode: 'fit-all', maxHeightPx: null });
+
+    // Exactly 20 students with 20-row setting -> fit-all
+    const exactMatch = computeScoreTableMaxHeight({
+      rowLimit: 20,
+      headerHeight: 62,
+      rowHeights: Array.from({ length: 20 }, () => 84),
+    });
+    assert.deepEqual(exactMatch, { rowLimit: 20, mode: 'fit-all', maxHeightPx: null });
+
+    // 40 students with 20-row setting -> exact sum of thead + first 20 rows (including fractional px) + scrollbar + border
+    const rows = Array.from({ length: 40 }, (_, index) => (index % 2 === 0 ? 83.4 : 84.6));
+    const capped20 = computeScoreTableMaxHeight({
+      rowLimit: 20,
+      headerHeight: 61.5,
+      rowHeights: rows,
+      horizontalScrollbarHeight: 17,
+      borderVertical: 2,
+    });
+    // 10 * 83.4 + 10 * 84.6 = 1680; 61.5 + 1680 + 17 + 2 = 1760.5 -> ceil = 1761
+    assert.deepEqual(capped20, { rowLimit: 20, mode: 'capped', maxHeightPx: 1761 });
+
+    // Unmeasured DOM (0px heights) -> positive fallback height scaled by row limit
+    const fallback30 = computeScoreTableMaxHeight({
+      rowLimit: 30,
+      headerHeight: 0,
+      rowHeights: Array.from({ length: 40 }, () => 0),
+    });
+    assert.equal(fallback30.rowLimit, 30);
+    assert.equal(fallback30.mode, 'capped');
+    assert.ok(fallback30.maxHeightPx > 2000);
   });
 });
