@@ -90,6 +90,7 @@ export function createGlobalLoadingHost({
   controller = null,
   appRoot = null,
   appTitle = 'ระบบจัดการคะแนนรายวิชา',
+  brandIconUrl = null,
   doc = globalThis.document,
 } = {}) {
   const fullscreenEl = createEl(
@@ -113,8 +114,25 @@ export function createGlobalLoadingHost({
 
   const fsCard = createEl('div', { className: 'kt-overlay-fullscreen-card' }, doc);
   const brandRow = createEl('div', { className: 'kt-overlay-brand' }, doc);
-  const mark = createEl('span', { className: 'kt-overlay-brand-mark' }, doc);
-  mark.append(createBrandMarkSvg({ size: 28, doc }));
+  const mark = createEl(
+    'span',
+    { className: brandIconUrl ? 'kt-overlay-brand-mark kt-overlay-brand-mark--icon' : 'kt-overlay-brand-mark' },
+    doc
+  );
+  if (brandIconUrl) {
+    const icon = createEl(
+      'img',
+      {
+        className: 'app-brand-icon',
+        attrs: { src: brandIconUrl, width: '48', height: '48', decoding: 'async' },
+      },
+      doc
+    );
+    icon.alt = '';
+    mark.append(icon);
+  } else {
+    mark.append(createBrandMarkSvg({ size: 28, doc }));
+  }
 
   const brandCopy = createEl('div', { className: 'kt-overlay-brand-copy' }, doc);
   const wordmark = createEl('span', { className: 'kt-overlay-wordmark' }, doc);

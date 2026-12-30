@@ -1,5 +1,19 @@
 # สถานะโครงการ
 
+## 31 ธันวาคม 2569 — อัปเดตโลโก้ทั้งระบบตามภาพใหม่ (งานแยก ไม่เปลี่ยนสถานะ GAS-05.05+05.06)
+
+**COMMITTED & PUSHED BY OWNER APPROVAL (NOT DEPLOYED)** ตามคำสั่งและคำอนุมัติ Commit/Push ของเจ้าของ ใช้ภาพโลโก้ใหม่ที่แนบมา (`1024×1024`) แยกเฉพาะตัวไอคอนทรงมุมโค้งกลางภาพ (`622×622`, ลบพื้นหลังขาวและเงาภายนอกออกให้ขอบเรียบโปร่งใสสำหรับเว็บ/Favicon/PWA และเติมสีพื้นกรมท่ากลมกลืนสำหรับ `apple-touch-icon.png` ตามมาตรฐาน iOS) อัปเดตครอบคลุมทั้งระบบรวมถึงหน้าโหลดเต็มจอ ไม่แก้ Backend `gas/`, Schema, Auth หรือ Student Portal ยังไม่ได้ Deploy
+
+| ไฟล์ | สิ่งที่เปลี่ยน |
+| --- | --- |
+| `public/favicon.ico`, `public/favicon-32x32.png`, `public/apple-touch-icon.png`, `public/icon-192.png`, `public/icon-512.png`, `public/manifest.webmanifest` | แทนที่ไอคอนทั้งหมดด้วยโลโก้ใหม่ครบทุกขนาด (`favicon.ico` 16/32/48, `favicon-32x32.png` 32×32, `apple-touch-icon.png` 180×180 RGB ทึบ, `icon-192.png` 192×192, `icon-512.png` 512×512) และปรับ `background_color` ใน `manifest.webmanifest` เป็น `#223148` ให้เข้ากับโทนสีโลโก้ใหม่ |
+| `src/assets/brand-icon.png` | แทนที่โลโก้ขนาด `120×120` RGBA สำหรับแถบหัวเว็บและหน้าโหลดเต็มจอ (ใน `build:gas:app` ฝังเป็น data URI เช่นเดิม) |
+| `src/components/loading-host.js`, `src/auth/teacher-runtime.js`, `src/main.js`, `src/styles/design.css`, `tests/unit/progress-core.test.js` | ส่ง `brandIconUrl` ไปแสดงในหน้าโหลดเต็มจอ (`createGlobalLoadingHost`) พร้อมสไตล์ `.kt-overlay-brand-mark--icon` (คง fallback SVG เมื่อไม่ส่ง URL สำหรับชุดทดสอบ Node) และเพิ่มการตรวจใน `tests/unit/progress-core.test.js` |
+
+ผลตรวจ: `npm.cmd test` ผ่าน **222/222**, `npm.cmd run test:browser` (Edge, API จำลองในเครื่อง) ผ่าน **17/17** (ข้ามชุดถ่ายภาพ 9 รายการตามค่าปริยาย รวม `Application.html` ใน iframe sandbox), Build ทั้ง 5 ชุด (`build`, `VERCEL=1 build`, `build:gas`, `build:gas:staging`, `build:gas:app`) ผ่าน `dist-gas*` มีไฟล์ชุดเดิมไม่มีไฟล์ไอคอนจาก `public/`, `dist-gas/Code.gs` SHA-256 คงเดิม (`F5D2C033610E725CC787E03A73D78F2B219098A85B80D551A24FFD2741E0339A`) และตรวจภาพที่สร้างจริงทุกขนาดแล้ว
+
+ข้อจำกัด: ยังไม่ได้ตรวจบน Vercel จริง และยังไม่ได้ตรวจการติดตั้ง PWA/Home Screen บน Windows, Android และ iOS จริง (NOT RUN)
+
 ## 30 ธันวาคม 2569 — ขยายความสูงตารางกรอกคะแนนลงด้านล่าง 20 / 30 / 50 คน (งานแยก ไม่เปลี่ยนสถานะ GAS-05.05+05.06)
 
 **COMMITTED & PUSHED BY OWNER APPROVAL (NOT DEPLOYED)** ตามคำขอและคำอนุมัติแผนและคำอนุมัติ Commit/Push ของเจ้าของ (ค่าเริ่มต้น `20 คน`, ตัวเลือก `20 คน / 30 คน / 50 คน` แบบปุ่มแคปซูลด้านขวาเหนือตาราง และจำค่าการแสดงผลใน `localStorage`) เป็นงานฝั่งหน้าเว็บเท่านั้น ไม่แก้ Backend `gas/`, Schema, Auth, Student Portal หรือ Logic การคำนวณ/บันทึกคะแนน ยังไม่ได้ Deploy

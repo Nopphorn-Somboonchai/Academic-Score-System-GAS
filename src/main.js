@@ -364,6 +364,7 @@ if (rootEl) {
           rootEl,
           appTitle: APP_TITLE,
           schoolName: getSchoolName(),
+          brandIconUrl,
           progressController,
           getActiveRoute: () => activeRoute,
           routeNeedsAuthBootstrap,

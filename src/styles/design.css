@@ -47,8 +47,9 @@ h3,
   color: var(--kt-bg);
 }
 
-/* Header mark uses the app icon image: rounded square, no pill crop, no frame. */
-.app-brand-mark.app-brand-mark--icon {
+/* Header and loading overlay marks use the app icon image: rounded square, no pill crop, no frame. */
+.app-brand-mark.app-brand-mark--icon,
+.kt-overlay-brand-mark.kt-overlay-brand-mark--icon {
   overflow: hidden;
   border: 0;
   border-radius: 22%;

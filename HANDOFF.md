@@ -36,6 +36,10 @@
 
 **CLOSED — PASS WITH NOTES** เจ้าของยืนยันเมื่อ 13 ธันวาคม 2569 ว่า Reload แล้ว Login ใหม่พบข้อมูลเดิม, Logout ผ่าน, คำขอ `admin.data` ที่ไม่มีโทเคนผ่าน `google.script.run` ในบริบท `userHtmlFrame` ได้ `UNAUTHORIZED` และ `/dev` ใน Incognito ถูกบังคับ Sign in ผลหน้าเว็บ การเข้าสู่ระบบ แดชบอร์ด การอ่านเขียน Sheets และ Portal OFF ยืนยันไว้ก่อนแล้ว ไม่ต้องตรวจ 05.02 ซ้ำ [สถานะโครงการ](PROJECT_STATE.md)
 
+### อัปเดตโลโก้ทั้งระบบตามภาพใหม่ (31 ธันวาคม 2569)
+
+**COMMITTED & PUSHED BY OWNER APPROVAL (NOT DEPLOYED)** งานแยกฝั่งหน้าเว็บ ไม่เปลี่ยนสถานะหรือ Roadmap ของ GAS-05.05+05.06 อัปเดตไอคอนทั้งหมดใน `public/` (`favicon.ico`, `favicon-32x32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `manifest.webmanifest`), `src/assets/brand-icon.png` และเพิ่มการแสดงโลโก้ภาพในหน้าโหลดเต็มจอ (`src/components/loading-host.js`, `src/auth/teacher-runtime.js`, `src/main.js`, `src/styles/design.css`) ผลตรวจ: `npm.cmd test` 222/222, `npm.cmd run test:browser` 17/17 (ข้ามชุดถ่ายภาพ 9), Build ทั้ง 5 ชุดผ่าน (`dist-gas/Code.gs` SHA-256 คงเดิม) รายละเอียดและข้อจำกัดอยู่ใน [สถานะโครงการ](PROJECT_STATE.md) ยังไม่ได้ Deploy
+
 ### ขยายความสูงตารางกรอกคะแนนลงด้านล่าง 20 / 30 / 50 คน (30 ธันวาคม 2569)
 
 **COMMITTED & PUSHED BY OWNER APPROVAL (NOT DEPLOYED)** งานแยกฝั่งหน้าเว็บ ไม่เปลี่ยนสถานะหรือ Roadmap ของ GAS-05.05+05.06 เพิ่มแถบปุ่มแคปซูล `20 คน / 30 คน / 50 คน` (ค่าเริ่มต้น `20 คน`, จำค่าใน `localStorage` คีย์ `kt-score-table-rows`) เหนือตารางบันทึกคะแนนใน `src/components/score-table.js`, `src/pages/score-entry.js`, `src/styles/pages.css` และ `src/styles/print.css` พร้อม Unit/E2E tests ผลตรวจ: `npm.cmd test` 222/222, `npm.cmd run test:browser` 17/17 (ข้ามชุดถ่ายภาพ 9), Build ทั้งสี่ชุดผ่าน (`dist-gas/Code.gs` SHA-256 คงเดิม) รายละเอียดและข้อจำกัดอยู่ใน [สถานะโครงการ](PROJECT_STATE.md) ยังไม่ได้ Deploy

@@ -854,6 +854,20 @@ describe('UI13 Seam U1-C — buildProgressBar & updateProgressBar (WAI-ARIA & in
     host.destroy();
     assert.equal(host.fullscreenEl.removed, true);
     assert.equal(host.topbarEl.removed, true);
+
+    const iconHost = createGlobalLoadingHost({
+      controller,
+      appRoot: null,
+      appTitle: 'ระบบจัดการคะแนนรายวิชา',
+      brandIconUrl: '/assets/brand-icon.png',
+      doc,
+    });
+    const brandMark = iconHost.fullscreenEl.children[0].children[0].children[0];
+    assert.equal(brandMark.className, 'kt-overlay-brand-mark kt-overlay-brand-mark--icon');
+    assert.equal(brandMark.children[0].tagName, 'img');
+    assert.equal(brandMark.children[0].getAttribute('src'), '/assets/brand-icon.png');
+    assert.equal(brandMark.children[0].alt, '');
+    iconHost.destroy();
   });
 });
 

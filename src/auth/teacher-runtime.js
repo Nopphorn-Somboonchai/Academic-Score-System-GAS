@@ -38,6 +38,7 @@ export function createTeacherRuntime({
   rootEl,
   appTitle,
   schoolName,
+  brandIconUrl = null,
   progressController,
   getActiveRoute,
   routeNeedsAuthBootstrap,
@@ -52,6 +53,7 @@ export function createTeacherRuntime({
     controller: progressController,
     appRoot: rootEl,
     appTitle,
+    brandIconUrl,
     doc,
   });
   const teacherMenu = createTeacherMenu({ doc });
