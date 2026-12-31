@@ -242,6 +242,105 @@ test('students: add from another course, withdraw a mistake, and scores block wi
   expect(errors).toEqual([]);
 });
 
+test('students bulk checklist: remembers selection across filters, guides scored withdraw, closes and reactivates in batch', async ({ page }) => {
+  const errors = collectConsoleErrors(page);
+  await loginAsTeacher(page);
+  await selectCourse(page, 'ฟิสิกส์ 5');
+  await openTeacherPage(page, '/teacher/students');
+
+  // Mobile 390px: checking students and showing the sticky bulk bar must not cause horizontal document overflow.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('input[data-roster-select="10002"]').check();
+  await expect(page.locator('[data-role="roster-bulk-bar"]')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.locator('[data-action="clear-roster-selection"]').click();
+  await expect(page.locator('[data-role="roster-bulk-bar"]')).toBeHidden();
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  // Enroll three students (10153–10155) into ฟิสิกส์ 5 to simulate adding students to the wrong subject (no scores yet).
+  await page.locator('[data-action="open-enroll-existing"]').click();
+  const enrollPanel = page.locator('[data-role="enroll-panel"]');
+  for (const id of ['10153', '10154', '10155']) {
+    await enrollPanel.getByLabel(`เลือก ${id}`, { exact: true }).check();
+  }
+  await enrollPanel.locator('[data-action="confirm-enroll"]').click();
+  await expect(page.getByText('เพิ่มนักเรียนเข้ารายวิชานี้แล้ว 3 คน')).toBeVisible({ timeout: 30000 });
+
+  // Option A: selection persists across search filters while clearly indicating hidden selected count.
+  const search = page.locator('#roster-search-input');
+  await search.fill('10153');
+  await page.locator('input[data-roster-select="10153"]').check();
+  await expect(page.locator('tr[data-student-id="10153"]')).toHaveClass(/roster-row-selected/);
+
+  await search.fill('10154');
+  await expect(page.locator('[data-role="roster-bulk-summary"]')).toContainText('อยู่นอกตัวกรองปัจจุบัน 1 คน');
+  await page.locator('input[data-roster-select="10154"]').check();
+  await expect(page.locator('[data-role="roster-bulk-summary"]')).toContainText('เลือกแล้ว 2 คน');
+
+  // Also check 10002 (who already has scores in ฟิสิกส์ 5) to verify mixed withdraw guidance.
+  await search.fill('10002');
+  await page.locator('input[data-roster-select="10002"]').check();
+  await expect(page.locator('[data-role="roster-bulk-summary"]')).toContainText('เลือกแล้ว 3 คน');
+
+  await page.locator('[data-action="bulk-withdraw-students"]').click();
+  const dialog = page.locator('[data-role="bulk-confirm-dialog"]');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('[data-role="bulk-withdraw-blocked"]')).toContainText('10002');
+  await expect(dialog.locator('[data-role="bulk-confirm-list"]')).toContainText('10153');
+  await expect(dialog.locator('[data-role="bulk-confirm-list"]')).toContainText('10154');
+  await expect(dialog.locator('[data-action="switch-bulk-to-deactivate"]')).toBeVisible();
+
+  // Confirm withdrawing only the 2 unscored students; 10002 stays selected so teacher can deactivate next.
+  await dialog.locator('[data-action="confirm-bulk-action"]').click();
+  await expect(page.getByText('ถอนนักเรียนออกจากรายวิชานี้เรียบร้อยแล้ว 2 คน')).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('[data-role="roster-bulk-summary"]')).toContainText('เลือกแล้ว 1 คน');
+
+  // Select 10155 as well, open withdraw dialog, and switch directly to "ปิดในรายวิชา" instead.
+  await search.fill('10155');
+  await page.locator('input[data-roster-select="10155"]').check();
+  await page.locator('[data-action="bulk-withdraw-students"]').click();
+  await expect(dialog).toHaveAttribute('data-bulk-action', 'withdraw');
+  await dialog.locator('[data-action="switch-bulk-to-deactivate"]').click();
+  await expect(dialog).toHaveAttribute('data-bulk-action', 'deactivate');
+  await expect(dialog.locator('[data-role="bulk-confirm-list"]')).toContainText('10002');
+  await expect(dialog.locator('[data-role="bulk-confirm-list"]')).toContainText('10155');
+  await dialog.locator('[data-action="confirm-bulk-action"]').click();
+  await expect(page.getByText('ปิดนักเรียนในรายวิชานี้เรียบร้อยแล้ว 2 คน')).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('[data-role="roster-bulk-bar"]')).toBeHidden();
+
+  // Show inactive students, select both closed students, verify Portal ON blocks bulk reactivation (GAS-OD03).
+  await page.locator('#roster-show-inactive').check();
+  await search.fill('10002');
+  await expect(page.locator('tr[data-student-id="10002"] [data-role="student-status"]')).toHaveText('ปิดในรายวิชานี้');
+  await page.locator('input[data-roster-select="10002"]').check();
+  await search.fill('10155');
+  await page.locator('input[data-roster-select="10155"]').check();
+  await page.locator('[data-action="bulk-reactivate-students"]').click();
+  await dialog.locator('[data-action="confirm-bulk-action"]').click();
+  await expect(page.locator('.app-alert--error')).toContainText('กรุณาปิดระบบตรวจคะแนนของนักเรียนก่อนเปิดใช้งานนักเรียนอีกครั้ง', { timeout: 30000 });
+
+  // Turn Portal OFF, then bulk-reactivate both students cleanly, and finally clean up 10155 via master select-all withdraw.
+  await setPortal(page, false);
+  await openTeacherPage(page, '/teacher/students');
+  await page.locator('#roster-show-inactive').check();
+  await page.locator('#roster-search-input').fill('10002');
+  await page.locator('input[data-roster-select="10002"]').check();
+  await page.locator('#roster-search-input').fill('10155');
+  await page.locator('input[data-roster-select="10155"]').check();
+  await page.locator('[data-action="bulk-reactivate-students"]').click();
+  await page.locator('[data-role="bulk-confirm-dialog"] [data-action="confirm-bulk-action"]').click();
+  await expect(page.getByText('เปิดใช้งานนักเรียนในรายวิชานี้อีกครั้งแล้ว 2 คน')).toBeVisible({ timeout: 30000 });
+
+  // Use the header master checkbox on filtered 10155 to withdraw cleanly so the seed roster returns to baseline.
+  await page.locator('#roster-search-input').fill('10155');
+  await page.locator('[data-action="roster-select-all-visible"]').check();
+  await page.locator('[data-action="bulk-withdraw-students"]').click();
+  await page.locator('[data-role="bulk-confirm-dialog"] [data-action="confirm-bulk-action"]').click();
+  await expect(page.getByText('ถอนนักเรียนออกจากรายวิชานี้เรียบร้อยแล้ว 1 คน')).toBeVisible({ timeout: 30000 });
+  expect(errors).toEqual([]);
+});
+
 test('roster import enrolls existing students and stops the whole file on mismatched details', async ({ page }) => {
   const errors = collectConsoleErrors(page);
   await loginAsTeacher(page);

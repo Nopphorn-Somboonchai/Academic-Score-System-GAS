@@ -60,7 +60,10 @@
   .kt-overlay-content,
   .kt-topbar-progress,
   .kt-loading-ui,
-  .score-expand-control {
+  .score-expand-control,
+  .roster-select-col,
+  .roster-bulk-actions,
+  .roster-bulk-dialog {
     display: none !important;
   }
 

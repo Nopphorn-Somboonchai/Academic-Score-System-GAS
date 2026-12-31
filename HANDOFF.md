@@ -36,6 +36,10 @@
 
 **CLOSED — PASS WITH NOTES** เจ้าของยืนยันเมื่อ 13 ธันวาคม 2569 ว่า Reload แล้ว Login ใหม่พบข้อมูลเดิม, Logout ผ่าน, คำขอ `admin.data` ที่ไม่มีโทเคนผ่าน `google.script.run` ในบริบท `userHtmlFrame` ได้ `UNAUTHORIZED` และ `/dev` ใน Incognito ถูกบังคับ Sign in ผลหน้าเว็บ การเข้าสู่ระบบ แดชบอร์ด การอ่านเขียน Sheets และ Portal OFF ยืนยันไว้ก่อนแล้ว ไม่ต้องตรวจ 05.02 ซ้ำ [สถานะโครงการ](PROJECT_STATE.md)
 
+### เพิ่ม Checklist เลือกนักเรียนหลายคนเพื่อปิด/ถอน/เปิดใช้งานในรายวิชาแบบกลุ่ม (31 ธันวาคม 2569)
+
+**COMMITTED & PUSHED BY OWNER APPROVAL (NOT DEPLOYED)** งานแยกฝั่งหน้าเว็บ ไม่เปลี่ยนสถานะหรือ Roadmap ของ GAS-05.05+05.06 ไม่แก้ Backend `gas/` เพิ่ม Checklist ในตารางทะเบียนนักเรียน (จำรายการข้ามตัวกรองภายในรายวิชาเดียวกัน), แถบทำรายการแบบกลุ่มตรึงด้านล่าง (`ปิดในรายวิชา`, `ถอนออกจากรายวิชา`, `เปิดใช้งานในรายวิชา`, คง `ออกจากโรงเรียน` ไว้ทำทีละคน) และกล่องยืนยันแสดงรายชื่อทั้งหมดพร้อมคัดกรองคนที่มีคะแนนในกรณีถอนออกและปุ่มสลับไป `ปิดในรายวิชา` (`src/services/student-service.js`, `src/pages/students.js`, `src/styles/pages.css`, `src/styles/print.css`) พร้อม Unit/E2E tests (`tests/unit/roster-bulk.test.js`, `tests/e2e/workflow.spec.js`) ผลตรวจ: `npm.cmd test` 229/229, `npm.cmd run test:browser` 18/18 (ข้ามชุดถ่ายภาพ 9), Build ทั้ง 5 ชุดผ่าน (`dist-gas/Code.gs` SHA-256 คงเดิม) รายละเอียดและข้อจำกัดอยู่ใน [สถานะโครงการ](PROJECT_STATE.md) ยังไม่ได้ Deploy
+
 ### อัปเดตโลโก้ทั้งระบบตามภาพใหม่ (31 ธันวาคม 2569)
 
 **COMMITTED & PUSHED BY OWNER APPROVAL (NOT DEPLOYED)** งานแยกฝั่งหน้าเว็บ ไม่เปลี่ยนสถานะหรือ Roadmap ของ GAS-05.05+05.06 อัปเดตไอคอนทั้งหมดใน `public/` (`favicon.ico`, `favicon-32x32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `manifest.webmanifest`), `src/assets/brand-icon.png` และเพิ่มการแสดงโลโก้ภาพในหน้าโหลดเต็มจอ (`src/components/loading-host.js`, `src/auth/teacher-runtime.js`, `src/main.js`, `src/styles/design.css`) ผลตรวจ: `npm.cmd test` 222/222, `npm.cmd run test:browser` 17/17 (ข้ามชุดถ่ายภาพ 9), Build ทั้ง 5 ชุดผ่าน (`dist-gas/Code.gs` SHA-256 คงเดิม) รายละเอียดและข้อจำกัดอยู่ใน [สถานะโครงการ](PROJECT_STATE.md) ยังไม่ได้ Deploy

@@ -160,7 +160,15 @@ function assertContext(courseId, teacherUid) {
   }
 }
 
-export function createStudentService({ storeClient, courseId, teacherUid }) {
+export const MAX_ENROLLMENT_BATCH = 200;
+
+export function createStudentService({
+  storeClient,
+  courseId,
+  teacherUid,
+  gasApi = gas,
+  cacheStore = cache,
+}) {
   assertContext(courseId, teacherUid);
   const normalizedCourseId = courseId.trim();
   const normalizedTeacherUid = teacherUid.trim();
@@ -557,9 +565,9 @@ export function createStudentService({ storeClient, courseId, teacherUid }) {
       validatedRows.push(validated.value);
     }
 
-    await cache.ensureLoaded();
+    await cacheStore.ensureLoaded();
     for (const roomId of new Set(validatedRows.map((item) => item.classroomId))) {
-      const room = cache.find('Classrooms', roomId);
+      const room = cacheStore.find('Classrooms', roomId);
       if (!room) throw createDomainError('student/classroom-not-found');
       if (!room.active) throw createDomainError('student/classroom-inactive');
     }
@@ -570,7 +578,7 @@ export function createStudentService({ storeClient, courseId, teacherUid }) {
     const skippedConflicts = [];
     const mismatches = [];
     for (const item of validatedRows) {
-      const existing = cache.find('Students', item.studentId);
+      const existing = cacheStore.find('Students', item.studentId);
       const enrollment = existing?.enrollments.find((entry) => entry.courseId === normalizedCourseId);
       const sameDetails = existing && existing.active && existing.classroomId === item.classroomId &&
         existing.number === item.number && existing.fullName === item.fullName;
@@ -637,7 +645,7 @@ export function createStudentService({ storeClient, courseId, teacherUid }) {
     const importedIds = [];
     for (let index = 0; index < chunks.length; index += 1) {
       try {
-        await gas.importRoster(normalizedCourseId, chunks[index]);
+        await gasApi.importRoster(normalizedCourseId, chunks[index]);
       } catch (error) {
         const processed = importedIds.length + skippedConflicts.length;
         emitImportProgress(progressPayload('import_error', 'การนำเข้าข้อมูลนักเรียนหยุดชะงัก', processed, index, {
@@ -670,9 +678,9 @@ export function createStudentService({ storeClient, courseId, teacherUid }) {
 
   /** Students in the school who are not enrolled in this course yet (for "add from other courses"). */
   async function listEnrollableStudents() {
-    await cache.ensureLoaded();
+    await cacheStore.ensureLoaded();
     return sortStudents(
-      cache.rows('Students')
+      cacheStore.rows('Students')
         .filter((student) => student.active && !student.enrollments.some((entry) => entry.courseId === normalizedCourseId))
         .map((student) => ({
           id: student.id,
@@ -685,22 +693,73 @@ export function createStudentService({ storeClient, courseId, teacherUid }) {
     );
   }
 
-  function assertStudentIds(studentIds) {
-    if (!Array.isArray(studentIds) || studentIds.length === 0 || studentIds.length > 200 ||
-        studentIds.some((id) => typeof id !== 'string' || !isSafeDocId(id, 40))) {
-      throw createDomainError('validation/invalid-input', 'กรุณาเลือกนักเรียน 1–200 คน');
+  /**
+   * Student IDs that already have a non-pending score or private note in this course.
+   * Mirrors the server's `HAS_SCORES` predicate in `gas/application.js` for pre-confirmation UX;
+   * the server remains the authoritative guard on every write.
+   */
+  async function listStudentIdsWithScores() {
+    await cacheStore.ensureLoaded();
+    const assessments = cacheStore.rows('Assessments') || [];
+    const scores = cacheStore.rows('Scores') || [];
+    const courseAssessmentIds = new Set(
+      assessments
+        .filter((row) => row && row.courseId === normalizedCourseId)
+        .map((row) => row.id)
+    );
+    const withScores = new Set();
+    for (const row of scores) {
+      if (!row || !courseAssessmentIds.has(row.assessmentId)) {
+        continue;
+      }
+      const status = typeof row.status === 'string' ? row.status : 'pending';
+      const privateNote = typeof row.privateNote === 'string' ? row.privateNote : '';
+      if (status !== 'pending' || privateNote !== '') {
+        withScores.add(row.studentId);
+      }
     }
+    return withScores;
+  }
+
+  function normalizeUniqueStudentIds(studentIds) {
+    if (
+      !Array.isArray(studentIds) ||
+      studentIds.some((id) => typeof id !== 'string' || !isSafeDocId(id, 40))
+    ) {
+      throw createDomainError('validation/invalid-input', `กรุณาเลือกนักเรียน 1–${MAX_ENROLLMENT_BATCH} คน`);
+    }
+    const uniqueIds = [...new Set(studentIds.map((id) => id.trim()))];
+    if (uniqueIds.length === 0 || uniqueIds.length > MAX_ENROLLMENT_BATCH) {
+      throw createDomainError('validation/invalid-input', `กรุณาเลือกนักเรียน 1–${MAX_ENROLLMENT_BATCH} คน`);
+    }
+    return uniqueIds;
   }
 
   async function enrollStudents(studentIds) {
-    assertStudentIds(studentIds);
-    return gas.setEnrollments(normalizedCourseId, [...new Set(studentIds)], 'enroll');
+    const uniqueIds = normalizeUniqueStudentIds(studentIds);
+    return gasApi.setEnrollments(normalizedCourseId, uniqueIds, 'enroll');
   }
 
-  /** Removes the student from this course entirely. Allowed only while they have no scores here. */
+  /** Reactivates inactive enrollments in this course (requires Student Portal OFF per GAS-OD03). */
+  async function reactivateStudents(studentIds) {
+    return enrollStudents(studentIds);
+  }
+
+  /** Deactivates selected students in this course only; scores and other courses remain intact. */
+  async function deactivateStudents(studentIds) {
+    const uniqueIds = normalizeUniqueStudentIds(studentIds);
+    return gasApi.setEnrollments(normalizedCourseId, uniqueIds, 'deactivate');
+  }
+
+  /** Removes selected students from this course entirely. Allowed only while none have recorded scores here. */
+  async function withdrawStudents(studentIds) {
+    const uniqueIds = normalizeUniqueStudentIds(studentIds);
+    return gasApi.setEnrollments(normalizedCourseId, uniqueIds, 'withdraw');
+  }
+
+  /** Removes one student from this course entirely. Allowed only while they have no scores here. */
   async function withdrawStudent(studentId) {
-    assertStudentIds([studentId]);
-    return gas.setEnrollments(normalizedCourseId, [studentId], 'withdraw');
+    return withdrawStudents([studentId]);
   }
 
   /** "Left school": closes the student in every course; the record and scores stay for backups. */
@@ -708,17 +767,17 @@ export function createStudentService({ storeClient, courseId, teacherUid }) {
     if (typeof active !== 'boolean') {
       throw createDomainError('validation/invalid-input', 'สถานะนักเรียนต้องเป็นค่าจริงหรือเท็จ');
     }
-    await cache.ensureLoaded();
-    const existing = cache.find('Students', studentId);
+    await cacheStore.ensureLoaded();
+    const existing = cacheStore.find('Students', studentId);
     if (!existing) throw createDomainError('student/not-found');
     if (existing.active === active) return existing;
-    await gas.saveRecord('Students', studentId, {
+    await gasApi.saveRecord('Students', studentId, {
       classroomId: existing.classroomId,
       number: existing.number,
       fullName: existing.fullName,
       active,
     });
-    return cache.find('Students', studentId);
+    return cacheStore.find('Students', studentId);
   }
 
   return {
@@ -727,13 +786,17 @@ export function createStudentService({ storeClient, courseId, teacherUid }) {
     updateClassroom,
     setClassroomActive,
     listStudents,
+    listStudentIdsWithScores,
     createStudent,
     updateStudent,
     setStudentActive,
     importRosterStudents,
     listEnrollableStudents,
     enrollStudents,
+    reactivateStudents,
+    deactivateStudents,
     withdrawStudent,
+    withdrawStudents,
     setStudentSchoolActive,
   };
 }

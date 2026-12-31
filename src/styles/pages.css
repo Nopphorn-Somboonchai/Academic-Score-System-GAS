@@ -1082,6 +1082,151 @@
   background-color: rgba(var(--kt-cyan-rgb), var(--kt-tint-alpha));
 }
 
+/* Student roster checklist, sticky bulk action bar, and confirmation preview */
+.roster-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.roster-meta-bar .app-result-count {
+  margin-bottom: 0;
+}
+
+.roster-selection-meta {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--kt-text-strong);
+}
+
+.app-table th.roster-select-col,
+.app-table td.roster-select-col {
+  width: 52px;
+  min-width: 52px;
+  padding: var(--space-1);
+  text-align: center;
+}
+
+.roster-select-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.roster-select-col .form-check-input:indeterminate {
+  background-color: var(--kt-cyan);
+  border-color: var(--kt-cyan);
+  --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M6 10h8'/%3e%3c/svg%3e");
+}
+
+[data-bs-theme="dark"] .roster-select-col .form-check-input:indeterminate {
+  --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23121311' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M6 10h8'/%3e%3c/svg%3e");
+}
+
+.app-table tbody tr.roster-row-selected > td {
+  background-color: var(--kt-block-lilac);
+  border-bottom-color: var(--kt-border-control);
+}
+
+.roster-bulk-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--kt-border-control);
+  border-radius: var(--radius-md);
+  background-color: var(--kt-surface);
+}
+
+.roster-bulk-actions[hidden] {
+  display: none;
+}
+
+.roster-bulk-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.roster-bulk-count {
+  font-size: 0.9375rem;
+  color: var(--kt-text-strong);
+}
+
+.roster-bulk-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+}
+
+.roster-bulk-dialog {
+  color: var(--kt-text);
+}
+
+.roster-bulk-dialog .app-alert-title {
+  color: var(--kt-orange);
+}
+
+.roster-bulk-blocked {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--kt-red);
+  border-radius: var(--radius-sm);
+  background-color: var(--kt-surface);
+  color: var(--kt-red-text);
+}
+
+.roster-bulk-preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  list-style: none;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--kt-border-subtle);
+  border-radius: var(--radius-sm);
+  background-color: var(--kt-surface);
+  color: var(--kt-text);
+}
+
+.roster-bulk-preview-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--kt-border-subtle);
+  font-size: 0.875rem;
+}
+
+.roster-bulk-preview-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.roster-bulk-preview-name {
+  flex: 1 1 10rem;
+  min-width: 0;
+  color: var(--kt-text-strong);
+}
+
 /* Effect zones P/T/W (spec §1.5–§1.6, UI04-06b). #app carries data-zone from src/components/zones.js.
  * P public: gradient, glass header + lookup/result/narrow cards, text glow on brand and total score.
  * T teacher: gradient, glass header only, solid cards, glow only on button hover, brand glow.

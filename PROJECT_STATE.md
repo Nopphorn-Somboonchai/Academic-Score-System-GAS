@@ -1,5 +1,20 @@
 # สถานะโครงการ
 
+## 31 ธันวาคม 2569 — เพิ่ม Checklist เลือกนักเรียนหลายคนเพื่อปิด/ถอน/เปิดใช้งานในรายวิชาแบบกลุ่ม (งานแยก ไม่เปลี่ยนสถานะ GAS-05.05+05.06)
+
+**COMMITTED & PUSHED BY OWNER APPROVAL (NOT DEPLOYED)** ตามแผนและคำอนุมัติแผนพร้อมคำอนุมัติ Commit/Push ของเจ้าของ เป็นงานฝั่งหน้าเว็บเท่านั้น โดยใช้ปลายทาง `enrollments.set` ที่มีอยู่เดิม (รองรับ 1–200 คนต่อคำขอแบบ Atomic) ไม่แก้ Backend `gas/`, Schema, Auth หรือ Student Portal และคง `ออกจากโรงเรียน` ไว้ทำทีละคนเพื่อความปลอดภัย ยังไม่ได้ Deploy
+
+| ไฟล์ | สิ่งที่เปลี่ยน |
+| --- | --- |
+| `src/services/student-service.js` | เพิ่มเมธอดแบบกลุ่ม `deactivateStudents`, `withdrawStudents`, `reactivateStudents` (คัดกรอง/ตัดรหัสซ้ำ 1–200 คน ผ่าน `gas.setEnrollments`) และตัวช่วยอ่านในเครื่อง `listStudentIdsWithScores` สำหรับตรวจล่วงหน้ากรณีมีคะแนน/หมายเหตุในรายวิชา (ฝั่งเซิร์ฟเวอร์ยังคงเป็นผู้บังคับกฎหลัก) |
+| `src/pages/students.js` | เพิ่ม `summarizeRosterSelection`, คอลัมน์ Checkbox เลือกรายคน + หัวตาราง "เลือกทั้งหมดที่แสดง" (รองรับสถานะ `indeterminate` และอัปเดตแบบ in-place), จำรายการที่เลือกข้ามตัวกรองภายในรายวิชาเดียวกันพร้อมแจ้งจำนวนที่อยู่นอกตัวกรอง, แถบทำรายการแบบกลุ่มตรึงด้านล่าง (`ปิดในรายวิชา`, `ถอนออกจากรายวิชา`, `เปิดใช้งานในรายวิชา`, `ล้างการเลือก`) และกล่องยืนยัน `alertdialog` แสดงรายชื่อทั้งหมดก่อนดำเนินการ (พร้อมคัดกรองรายชื่อที่ติดคะแนนเมื่อกดถอนออกและปุ่มสลับไป `ปิดในรายวิชา` แทน) |
+| `src/styles/pages.css`, `src/styles/print.css` | เพิ่มสไตล์ `.roster-meta-bar`, `.roster-select-col`, `.roster-select-label`, `.roster-row-selected`, `.roster-bulk-actions`, `.roster-bulk-dialog`, `.roster-bulk-blocked`, `.roster-bulk-preview-list` รองรับ Day/Night และจอ 390px และซ่อนคอลัมน์ Checkbox กับแถบทำรายการแบบกลุ่มใน `@media print` |
+| `tests/unit/roster-bulk.test.js`, `tests/e2e/workflow.spec.js` | เพิ่ม Unit Test 7 รายการ (คำนวณสิทธิ์/ตัวกรอง/เพดาน 200 คน และเมธอด batch ของ `student-service`) และ E2E Test 1 รายการบนข้อมูลสมมติ `ฟิสิกส์ 5` ตรวจจอ 390px, การจำรายการข้ามตัวกรอง, การถอนแบบคละคนมีคะแนน, การสลับไปปิดในรายวิชา, การปิดแบบกลุ่ม, การบล็อกเปิดใช้งานขณะ Portal เปิด (GAS-OD03) และการเปิดใช้งาน/ถอนออกด้วย Checkbox หัวตาราง |
+
+ผลตรวจ: `npm.cmd test` ผ่าน **229/229** (48 suites), `npm.cmd run test:browser` (Edge, API จำลองในเครื่อง) ผ่าน **18/18** (ข้ามชุดถ่ายภาพ 9 รายการตามค่าปริยาย), Build ทั้ง 5 ชุด (`build`, `VERCEL=1 build`, `build:gas`, `build:gas:staging`, `build:gas:app`) ผ่าน, `dist-gas/Code.gs` SHA-256 คงเดิม (`F5D2C033610E725CC787E03A73D78F2B219098A85B80D551A24FFD2741E0339A`), ตรวจซ้ำ `tests/e2e/gas-html-app.spec.js` หลังสร้าง `dist-gas-app` ใหม่ผ่าน และ `git diff --check` ผ่าน
+
+ข้อจำกัด: ยังไม่ได้ตรวจบน Vercel หรือ Google จริง และยังไม่ได้ตรวจโหมดพิมพ์จริงบนเบราว์เซอร์ (NOT RUN)
+
 ## 31 ธันวาคม 2569 — อัปเดตโลโก้ทั้งระบบตามภาพใหม่ (งานแยก ไม่เปลี่ยนสถานะ GAS-05.05+05.06)
 
 **COMMITTED & PUSHED BY OWNER APPROVAL (NOT DEPLOYED)** ตามคำสั่งและคำอนุมัติ Commit/Push ของเจ้าของ ใช้ภาพโลโก้ใหม่ที่แนบมา (`1024×1024`) แยกเฉพาะตัวไอคอนทรงมุมโค้งกลางภาพ (`622×622`, ลบพื้นหลังขาวและเงาภายนอกออกให้ขอบเรียบโปร่งใสสำหรับเว็บ/Favicon/PWA และเติมสีพื้นกรมท่ากลมกลืนสำหรับ `apple-touch-icon.png` ตามมาตรฐาน iOS) อัปเดตครอบคลุมทั้งระบบรวมถึงหน้าโหลดเต็มจอ ไม่แก้ Backend `gas/`, Schema, Auth หรือ Student Portal ยังไม่ได้ Deploy

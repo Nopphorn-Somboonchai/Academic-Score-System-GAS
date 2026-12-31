@@ -1,4 +1,5 @@
 import {
+  MAX_ENROLLMENT_BATCH,
   createDefaultStudentService,
   mapStudentServiceError,
 } from '../services/student-service.js';
@@ -61,14 +62,95 @@ function createInitialState() {
     banner: null,
     classrooms: [],
     students: [],
+    studentIdsWithScores: new Set(),
     searchQuery: '',
     classroomFilter: 'all',
     showInactiveStudents: false,
+    selectedStudentIds: new Set(),
+    pendingBulkAction: null,
     classroomForm: null,
     studentForm: null,
     importPanel: null,
     enrollPanel: null,
     pendingArchive: null,
+  };
+}
+
+export const ROSTER_BULK_ACTION = Object.freeze({
+  DEACTIVATE: 'deactivate',
+  WITHDRAW: 'withdraw',
+  REACTIVATE: 'reactivate',
+});
+
+/** Summarizes roster checklist selection and eligibility for each course-level bulk action. */
+export function summarizeRosterSelection({
+  students = [],
+  visibleStudents = [],
+  selectedIds = new Set(),
+  studentIdsWithScores = new Set(),
+  maxBatchSize = MAX_ENROLLMENT_BATCH,
+} = {}) {
+  const selectedSet = selectedIds instanceof Set ? selectedIds : new Set(selectedIds || []);
+  const scoresSet =
+    studentIdsWithScores instanceof Set
+      ? studentIdsWithScores
+      : new Set(studentIdsWithScores || []);
+
+  const selectedStudents = students.filter((student) => selectedSet.has(student.studentId));
+  const selectedVisibleCount = visibleStudents.filter((student) =>
+    selectedSet.has(student.studentId)
+  ).length;
+  const selectedTotal = selectedStudents.length;
+  const selectedHiddenCount = Math.max(0, selectedTotal - selectedVisibleCount);
+
+  const allVisibleSelected =
+    visibleStudents.length > 0 && selectedVisibleCount === visibleStudents.length;
+  const someVisibleSelected =
+    selectedVisibleCount > 0 && selectedVisibleCount < visibleStudents.length;
+
+  const deactivateEligible = [];
+  const deactivateSkipped = [];
+  const withdrawEligible = [];
+  const withdrawBlocked = [];
+  const reactivateEligible = [];
+  const reactivateSkipped = [];
+
+  for (const student of selectedStudents) {
+    if (student.active) {
+      deactivateEligible.push(student);
+    } else {
+      deactivateSkipped.push(student);
+    }
+
+    if (scoresSet.has(student.studentId)) {
+      withdrawBlocked.push(student);
+    } else {
+      withdrawEligible.push(student);
+    }
+
+    if (student.schoolActive !== false && !student.active) {
+      reactivateEligible.push(student);
+    } else {
+      reactivateSkipped.push(student);
+    }
+  }
+
+  return {
+    selectedTotal,
+    selectedVisibleCount,
+    selectedHiddenCount,
+    visibleCount: visibleStudents.length,
+    allVisibleSelected,
+    someVisibleSelected,
+    selectedStudents,
+    deactivateEligible,
+    deactivateSkipped,
+    withdrawEligible,
+    withdrawBlocked,
+    reactivateEligible,
+    reactivateSkipped,
+    exceedsBatchLimit: selectedTotal > maxBatchSize,
+    maxBatchSize,
   };
 }
 
@@ -144,6 +226,7 @@ export function createStudentsPageController({
   let loadSeq = 0;
   let hostEl = null;
   let rosterResultsEl = null;
+  let bulkConfirmHostEl = null;
   let activeAuthState = null;
 
   function resetState() {
@@ -152,6 +235,7 @@ export function createStudentsPageController({
     progress.detach();
     state = createInitialState();
     rosterResultsEl = null;
+    bulkConfirmHostEl = null;
   }
 
   if (authService && typeof authService.registerCleanup === 'function') {
@@ -178,6 +262,18 @@ export function createStudentsPageController({
       state.loaded && state.courseId === courseId && state.teacherUid === teacherUid;
     if (sameSession && !force) {
       return;
+    }
+
+    const switchedCourse = state.courseId !== null && state.courseId !== courseId;
+    if (switchedCourse) {
+      state.selectedStudentIds = new Set();
+      state.pendingBulkAction = null;
+      state.pendingArchive = null;
+      state.classroomForm = null;
+      state.studentForm = null;
+      state.importPanel = null;
+      state.enrollPanel = null;
+      state.banner = null;
     }
 
     const seq = ++loadSeq;
@@ -210,12 +306,27 @@ export function createStudentsPageController({
             }),
         }
       );
+      const studentIdsWithScores =
+        typeof service.listStudentIdsWithScores === 'function'
+          ? await service.listStudentIdsWithScores()
+          : new Set();
       op.succeed();
       if (seq !== loadSeq) {
         return;
       }
       state.classrooms = classrooms;
       state.students = students;
+      state.studentIdsWithScores =
+        studentIdsWithScores instanceof Set
+          ? studentIdsWithScores
+          : new Set(studentIdsWithScores || []);
+      const validIds = new Set(students.map((item) => item.studentId));
+      state.selectedStudentIds = new Set(
+        [...state.selectedStudentIds].filter((id) => validIds.has(id))
+      );
+      if (state.selectedStudentIds.size === 0) {
+        state.pendingBulkAction = null;
+      }
       state.loaded = true;
       state.loading = false;
       state.loadError = null;
@@ -257,8 +368,10 @@ export function createStudentsPageController({
   function openCreateClassroomForm() {
     state.banner = null;
     state.pendingArchive = null;
+    state.pendingBulkAction = null;
     state.studentForm = null;
     state.importPanel = null;
+    state.enrollPanel = null;
     state.classroomForm = {
       mode: 'create',
       classroomId: null,
@@ -273,8 +386,10 @@ export function createStudentsPageController({
   function openEditClassroomForm(room) {
     state.banner = null;
     state.pendingArchive = null;
+    state.pendingBulkAction = null;
     state.studentForm = null;
     state.importPanel = null;
+    state.enrollPanel = null;
     state.classroomForm = {
       mode: 'edit',
       classroomId: room.id,
@@ -299,8 +414,10 @@ export function createStudentsPageController({
 
     state.banner = null;
     state.pendingArchive = null;
+    state.pendingBulkAction = null;
     state.classroomForm = null;
     state.importPanel = null;
+    state.enrollPanel = null;
     state.studentForm = {
       mode: 'create',
       studentId: '',
@@ -317,8 +434,10 @@ export function createStudentsPageController({
   function openEditStudentForm(student) {
     state.banner = null;
     state.pendingArchive = null;
+    state.pendingBulkAction = null;
     state.classroomForm = null;
     state.importPanel = null;
+    state.enrollPanel = null;
     state.studentForm = {
       mode: 'edit',
       studentId: student.studentId,
@@ -339,8 +458,10 @@ export function createStudentsPageController({
     }
     state.banner = null;
     state.pendingArchive = null;
+    state.pendingBulkAction = null;
     state.classroomForm = null;
     state.studentForm = null;
+    state.enrollPanel = null;
     state.importPanel = {
       parsing: false,
       fileName: '',
@@ -893,6 +1014,387 @@ export function createStudentsPageController({
     return dialog;
   }
 
+  function getRosterViewContext() {
+    const classroomsById = new Map(state.classrooms.map((room) => [room.id, room]));
+    const sortedAll = sortDisplayedStudents(state.students, classroomsById);
+    const normalizedSearch = state.searchQuery.trim().toLowerCase();
+
+    const sortedVisible = sortedAll.filter((student) => {
+      if (!state.showInactiveStudents && !student.active) {
+        return false;
+      }
+      if (state.classroomFilter !== 'all' && student.classroomId !== state.classroomFilter) {
+        return false;
+      }
+      if (normalizedSearch !== '') {
+        const idMatch = String(student.studentId || '').toLowerCase().includes(normalizedSearch);
+        const nameMatch = String(student.fullName || '').toLowerCase().includes(normalizedSearch);
+        if (!idMatch && !nameMatch) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    const summary = summarizeRosterSelection({
+      students: sortedAll,
+      visibleStudents: sortedVisible,
+      selectedIds: state.selectedStudentIds,
+      studentIdsWithScores: state.studentIdsWithScores,
+    });
+
+    return { classroomsById, sortedAll, sortedVisible, summary };
+  }
+
+  function formatRoomLabel(classroomsById, classroomId) {
+    const room = classroomsById.get(classroomId);
+    if (!room) {
+      return classroomId;
+    }
+    return room.active ? room.name : `${room.name} (ปิดใช้งาน)`;
+  }
+
+  function openBulkConfirmDialog(action) {
+    if (state.saving || state.selectedStudentIds.size === 0) {
+      return;
+    }
+    state.banner = null;
+    state.classroomForm = null;
+    state.studentForm = null;
+    state.importPanel = null;
+    state.enrollPanel = null;
+    state.pendingArchive = null;
+    state.pendingBulkAction = action;
+    renderCurrent({
+      focusSelector: '[data-focus-target="bulk-confirm-heading"]',
+      scrollIntoView: true,
+    });
+  }
+
+  async function handleConfirmBulkAction(action, targetStudents, skippedCount = 0) {
+    if (state.saving || !Array.isArray(targetStudents) || targetStudents.length === 0) {
+      return;
+    }
+    const targetIds = targetStudents.map((student) => student.studentId);
+    state.saving = true;
+    state.banner = null;
+    renderCurrent();
+
+    try {
+      const service = getService();
+      let result;
+      let title;
+      let detail = null;
+      if (action === ROSTER_BULK_ACTION.DEACTIVATE) {
+        result = await service.deactivateStudents(targetIds);
+        const affected = result?.affected ?? targetIds.length;
+        title = `ปิดนักเรียนในรายวิชานี้เรียบร้อยแล้ว ${affected} คน`;
+        detail =
+          skippedCount > 0
+            ? `ข้าม ${skippedCount} คนที่ปิดใช้งานอยู่แล้วหรือออกจากโรงเรียน คะแนนเดิมยังเก็บไว้ครบถ้วนและไม่กระทบรายวิชาอื่น`
+            : 'คะแนนเดิมยังคงเก็บไว้ในระบบและไม่ถูกลบ ไม่กระทบรายวิชาอื่น';
+      } else if (action === ROSTER_BULK_ACTION.WITHDRAW) {
+        result = await service.withdrawStudents(targetIds);
+        const affected = result?.affected ?? targetIds.length;
+        title = `ถอนนักเรียนออกจากรายวิชานี้เรียบร้อยแล้ว ${affected} คน`;
+        detail =
+          skippedCount > 0
+            ? `คงการเลือกนักเรียน ${skippedCount} คนที่มีคะแนนหรือหมายเหตุในรายวิชานี้ไว้ เพื่อให้กด "ปิดในรายวิชา" ต่อได้ทันที`
+            : 'ข้อมูลนักเรียนยังอยู่ในระบบสำหรับรายวิชาอื่น';
+      } else {
+        result = await service.reactivateStudents(targetIds);
+        const affected = result?.affected ?? targetIds.length;
+        title = `เปิดใช้งานนักเรียนในรายวิชานี้อีกครั้งแล้ว ${affected} คน`;
+        detail =
+          skippedCount > 0
+            ? `ข้าม ${skippedCount} คนที่เปิดใช้งานอยู่แล้วหรือออกจากโรงเรียนแล้ว`
+            : null;
+      }
+
+      state.pendingBulkAction = null;
+      if (action === ROSTER_BULK_ACTION.WITHDRAW && skippedCount > 0) {
+        const removedSet = new Set(targetIds);
+        state.selectedStudentIds = new Set(
+          [...state.selectedStudentIds].filter((id) => !removedSet.has(id))
+        );
+      } else {
+        state.selectedStudentIds = new Set();
+      }
+      await loadData({ force: true });
+      state.saving = false;
+      state.banner = { tone: 'success', title, detail };
+      renderCurrent();
+    } catch (error) {
+      const mapped = mapStudentServiceError(error);
+      state.saving = false;
+      state.pendingBulkAction = null;
+      state.banner = { tone: 'error', title: mapped.message, detail: null };
+      renderCurrent();
+    }
+  }
+
+  function buildStudentPreviewList(students, classroomsById, { role = null } = {}) {
+    const list = createEl('ul', {
+      className: 'roster-bulk-preview-list',
+      attrs: role ? { 'data-role': role } : null,
+    });
+    for (const student of students) {
+      const li = createEl('li', {
+        className: 'roster-bulk-preview-item',
+        attrs: { 'data-preview-student-id': student.studentId },
+      });
+      const roomName = formatRoomLabel(classroomsById, student.classroomId);
+      const status = describeStudentStatus(student);
+      li.append(
+        createEl('span', {
+          className: 'app-num fw-semibold',
+          text: student.studentId,
+        }),
+        createEl('span', {
+          className: 'roster-bulk-preview-name',
+          text: student.fullName,
+        }),
+        createEl('span', {
+          className: 'app-muted small app-num',
+          text: `${roomName} · เลขที่ ${student.number ?? '—'} · ${status.text}`,
+        })
+      );
+      list.append(li);
+    }
+    return list;
+  }
+
+  function buildBulkConfirmDialog() {
+    const action = state.pendingBulkAction;
+    if (!action) {
+      return null;
+    }
+    const { classroomsById, summary } = getRosterViewContext();
+    if (summary.selectedTotal === 0) {
+      return null;
+    }
+
+    let headingText = '';
+    let bodyText = '';
+    let targetStudents = [];
+    let skippedCount = 0;
+    let skipNote = null;
+    let confirmLabel = '';
+    let confirmBtnClass = 'app-btn app-btn--danger';
+    let blockedStudents = [];
+
+    if (action === ROSTER_BULK_ACTION.DEACTIVATE) {
+      targetStudents = summary.deactivateEligible;
+      skippedCount = summary.deactivateSkipped.length;
+      headingText =
+        targetStudents.length > 0
+          ? `ยืนยันการปิดนักเรียน ${targetStudents.length} คน ในรายวิชานี้`
+          : 'ไม่มีนักเรียนที่เปิดใช้งานอยู่ในรายการที่เลือก';
+      bodyText =
+        'นักเรียนที่เลือกจะไม่แสดงในหน้ากรอกคะแนนและหน้าตรวจคะแนนของรายวิชานี้ คะแนนเดิมยังเก็บไว้ครบถ้วนและกลับมาเมื่อเปิดใช้งานอีกครั้ง ไม่กระทบรายวิชาอื่น';
+      if (skippedCount > 0) {
+        skipNote = `จะข้าม ${skippedCount} คน ที่ปิดใช้งานอยู่แล้วหรือออกจากโรงเรียน`;
+      }
+      confirmLabel = `ยืนยันปิดในรายวิชา (${targetStudents.length} คน)`;
+    } else if (action === ROSTER_BULK_ACTION.WITHDRAW) {
+      targetStudents = summary.withdrawEligible;
+      blockedStudents = summary.withdrawBlocked;
+      skippedCount = blockedStudents.length;
+      if (targetStudents.length > 0 && blockedStudents.length === 0) {
+        headingText = `ยืนยันการถอนนักเรียน ${targetStudents.length} คน ออกจากรายวิชานี้`;
+      } else if (targetStudents.length > 0 && blockedStudents.length > 0) {
+        headingText = `พบนักเรียนที่มีคะแนนแล้ว ${blockedStudents.length} คน (พร้อมถอนออก ${targetStudents.length} คน)`;
+      } else {
+        headingText = `ไม่สามารถถอนนักเรียนที่เลือกทั้ง ${blockedStudents.length} คน ออกจากรายวิชานี้ได้`;
+      }
+      bodyText =
+        'ใช้เมื่อเพิ่มนักเรียนผิดรายวิชา ระบบจะลบการลงทะเบียนออกจากรายวิชานี้เท่านั้น (ไม่กระทบรายวิชาอื่น) ทำได้เฉพาะนักเรียนที่ยังไม่มีคะแนนหรือหมายเหตุในรายวิชานี้';
+      confirmLabel =
+        blockedStudents.length > 0
+          ? `ยืนยันถอนออกเฉพาะ ${targetStudents.length} คนที่ยังไม่มีคะแนน`
+          : `ยืนยันถอนออก (${targetStudents.length} คน)`;
+    } else {
+      targetStudents = summary.reactivateEligible;
+      skippedCount = summary.reactivateSkipped.length;
+      headingText =
+        targetStudents.length > 0
+          ? `ยืนยันการเปิดใช้งานนักเรียน ${targetStudents.length} คน ในรายวิชานี้อีกครั้ง`
+          : 'ไม่มีนักเรียนที่พร้อมเปิดใช้งานในรายการที่เลือก';
+      bodyText =
+        'นักเรียนที่เลือกจะกลับมาใช้งานในรายวิชานี้ หากระบบตรวจคะแนนนักเรียน (Student Portal) เปิดอยู่ กรุณาปิดระบบตรวจคะแนนก่อนเปิดใช้งานอีกครั้ง';
+      if (skippedCount > 0) {
+        skipNote = `จะข้าม ${skippedCount} คน ที่เปิดใช้งานอยู่แล้วหรือออกจากโรงเรียนแล้ว`;
+      }
+      confirmLabel = `ยืนยันเปิดใช้งาน (${targetStudents.length} คน)`;
+      confirmBtnClass = 'app-btn app-btn--primary';
+    }
+
+    const exceedsLimit = targetStudents.length > MAX_ENROLLMENT_BATCH;
+    const dialog = createEl('div', {
+      className: 'app-alert app-alert--warning roster-bulk-dialog',
+      attrs: {
+        role: 'alertdialog',
+        'aria-labelledby': 'bulk-confirm-heading',
+        'data-role': 'bulk-confirm-dialog',
+        'data-bulk-action': action,
+      },
+    });
+
+    dialog.append(
+      createEl('p', {
+        className: 'app-alert-title mb-1',
+        text: headingText,
+        attrs: {
+          id: 'bulk-confirm-heading',
+          tabindex: '-1',
+          'data-focus-target': 'bulk-confirm-heading',
+        },
+      }),
+      createEl('p', {
+        className: 'mb-2',
+        text: bodyText,
+      })
+    );
+
+    if (summary.selectedHiddenCount > 0) {
+      dialog.append(
+        createEl('p', {
+          className: 'small fw-semibold mb-2',
+          text: `หมายเหตุ: ในรายการที่เลือกทั้งหมด ${summary.selectedTotal} คน มี ${summary.selectedHiddenCount} คนที่อยู่นอกตัวกรองการแสดงผลปัจจุบัน กรุณาตรวจสอบรายชื่อด้านล่างก่อนยืนยัน`,
+        })
+      );
+    }
+
+    if (skipNote) {
+      dialog.append(
+        createEl('p', {
+          className: 'small mb-2',
+          text: skipNote,
+        })
+      );
+    }
+
+    if (exceedsLimit) {
+      dialog.append(
+        createEl('p', {
+          className: 'app-field-error mb-2',
+          text: `เลือกรายการเกินขีดจำกัดสูงสุด ${MAX_ENROLLMENT_BATCH} คนต่อครั้ง กรุณาลดจำนวนที่เลือกก่อนดำเนินการ`,
+        })
+      );
+    }
+
+    if (blockedStudents.length > 0) {
+      const blockedBox = createEl('div', {
+        className: 'roster-bulk-blocked mt-2',
+        attrs: { 'data-role': 'bulk-withdraw-blocked' },
+      });
+      blockedBox.append(
+        createEl('p', {
+          className: 'small fw-semibold mb-1',
+          text: `นักเรียนที่มีคะแนนหรือหมายเหตุในรายวิชานี้แล้ว (${blockedStudents.length} คน — ถอนออกไม่ได้ ให้ใช้ "ปิดในรายวิชา" แทน):`,
+        }),
+        buildStudentPreviewList(blockedStudents, classroomsById, { role: 'bulk-blocked-list' })
+      );
+      dialog.append(blockedBox);
+    }
+
+    if (targetStudents.length > 0) {
+      const listSection = createEl('div', { className: 'mt-2' });
+      listSection.append(
+        createEl('p', {
+          className: 'small fw-semibold mb-1',
+          text: `รายชื่อนักเรียนที่จะดำเนินการ (${targetStudents.length} คน):`,
+        }),
+        buildStudentPreviewList(targetStudents, classroomsById, { role: 'bulk-confirm-list' })
+      );
+      dialog.append(listSection);
+    }
+
+    const actions = createEl('div', { className: 'app-actions mt-3' });
+
+    if (targetStudents.length > 0) {
+      const confirmAttrs = {
+        type: 'button',
+        'data-action': 'confirm-bulk-action',
+      };
+      if (state.saving || exceedsLimit) {
+        confirmAttrs.disabled = 'disabled';
+        confirmAttrs['aria-disabled'] = 'true';
+      }
+      const confirmBtn = createEl('button', {
+        className: confirmBtnClass,
+        text: state.saving ? 'กำลังดำเนินการ...' : confirmLabel,
+        attrs: confirmAttrs,
+      });
+      confirmBtn.addEventListener('click', () => {
+        handleConfirmBulkAction(action, targetStudents, skippedCount);
+      });
+      actions.append(confirmBtn);
+    }
+
+    if (
+      action === ROSTER_BULK_ACTION.WITHDRAW &&
+      blockedStudents.length > 0 &&
+      summary.deactivateEligible.length > 0
+    ) {
+      const switchAttrs = {
+        type: 'button',
+        'data-action': 'switch-bulk-to-deactivate',
+      };
+      if (state.saving) {
+        switchAttrs.disabled = 'disabled';
+        switchAttrs['aria-disabled'] = 'true';
+      }
+      const switchBtn = createEl('button', {
+        className: 'app-btn app-btn--secondary',
+        text: `เปลี่ยนไปปิดในรายวิชาแทน (${summary.deactivateEligible.length} คน)`,
+        attrs: switchAttrs,
+      });
+      switchBtn.addEventListener('click', () => {
+        state.pendingBulkAction = ROSTER_BULK_ACTION.DEACTIVATE;
+        syncBulkConfirmDialog({ focusHeading: true });
+      });
+      actions.append(switchBtn);
+    }
+
+    const cancelAttrs = { type: 'button', 'data-action': 'cancel-bulk-action' };
+    if (state.saving) {
+      cancelAttrs.disabled = 'disabled';
+    }
+    const cancelBtn = createEl('button', {
+      className: 'app-btn app-btn--secondary',
+      text: 'ยกเลิก',
+      attrs: cancelAttrs,
+    });
+    cancelBtn.addEventListener('click', () => {
+      state.pendingBulkAction = null;
+      syncBulkConfirmDialog();
+    });
+    actions.append(cancelBtn);
+
+    dialog.append(actions);
+    return dialog;
+  }
+
+  function syncBulkConfirmDialog({ focusHeading = false } = {}) {
+    if (!bulkConfirmHostEl) {
+      return;
+    }
+    const dialog = buildBulkConfirmDialog();
+    if (dialog) {
+      bulkConfirmHostEl.replaceChildren(dialog);
+      bulkConfirmHostEl.hidden = false;
+      if (focusHeading) {
+        const heading = bulkConfirmHostEl.querySelector('[data-focus-target="bulk-confirm-heading"]');
+        heading?.focus?.();
+        heading?.scrollIntoView?.({ block: 'nearest' });
+      }
+    } else {
+      bulkConfirmHostEl.replaceChildren();
+      bulkConfirmHostEl.hidden = true;
+    }
+  }
+
   function buildClassroomFormPanel() {
     if (!state.classroomForm) {
       return null;
@@ -1140,6 +1642,9 @@ export function createStudentsPageController({
         archiveBtn.addEventListener('click', () => {
           state.classroomForm = null;
           state.studentForm = null;
+          state.importPanel = null;
+          state.enrollPanel = null;
+          state.pendingBulkAction = null;
           state.pendingArchive = {
             type: 'classroom',
             id: room.id,
@@ -1944,40 +2449,195 @@ export function createStudentsPageController({
     return wrap;
   }
 
+  function formatSelectionMetaText(summary) {
+    if (summary.selectedTotal === 0) {
+      return '';
+    }
+    if (summary.selectedHiddenCount > 0) {
+      return `เลือกแล้ว ${summary.selectedTotal} คน · นอกตัวกรองปัจจุบัน ${summary.selectedHiddenCount} คน`;
+    }
+    return `เลือกแล้ว ${summary.selectedTotal} คน`;
+  }
+
+  function populateRosterBulkBar(barEl, summary) {
+    if (!barEl) {
+      return;
+    }
+    if (summary.selectedTotal === 0) {
+      barEl.hidden = true;
+      barEl.replaceChildren();
+      return;
+    }
+    barEl.hidden = false;
+
+    const infoWrap = createEl('div', {
+      className: 'roster-bulk-info',
+      attrs: { 'data-role': 'roster-bulk-summary' },
+    });
+    infoWrap.append(
+      createEl('strong', {
+        className: 'roster-bulk-count app-num',
+        text: `เลือกแล้ว ${summary.selectedTotal} คน`,
+      })
+    );
+    if (summary.selectedHiddenCount > 0) {
+      infoWrap.append(
+        createEl('span', {
+          className: 'app-muted small',
+          text: `อยู่ในรายการที่แสดง ${summary.selectedVisibleCount} คน · อยู่นอกตัวกรองปัจจุบัน ${summary.selectedHiddenCount} คน`,
+        })
+      );
+    } else if (summary.withdrawBlocked.length > 0) {
+      infoWrap.append(
+        createEl('span', {
+          className: 'app-muted small',
+          text: `มีคะแนนแล้วในวิชานี้ ${summary.withdrawBlocked.length} คน (ถอนออกไม่ได้ ใช้ "ปิดในรายวิชา" แทน)`,
+        })
+      );
+    }
+
+    const btnGroup = createEl('div', { className: 'roster-bulk-btn-group' });
+
+    if (summary.deactivateEligible.length > 0) {
+      const deactivateBtn = createEl('button', {
+        className: 'app-btn app-btn--secondary app-btn--sm',
+        text: `ปิดในรายวิชา (${summary.deactivateEligible.length} คน)`,
+        attrs: {
+          type: 'button',
+          'data-action': 'bulk-deactivate-students',
+          disabled: state.saving ? 'disabled' : null,
+        },
+      });
+      deactivateBtn.addEventListener('click', () => {
+        openBulkConfirmDialog(ROSTER_BULK_ACTION.DEACTIVATE);
+      });
+      btnGroup.append(deactivateBtn);
+    }
+
+    const withdrawLabel =
+      summary.withdrawBlocked.length > 0
+        ? `ถอนออกจากรายวิชา (${summary.withdrawEligible.length}/${summary.selectedTotal} คน)`
+        : `ถอนออกจากรายวิชา (${summary.withdrawEligible.length} คน)`;
+    const withdrawBtn = createEl('button', {
+      className: 'app-btn app-btn--danger app-btn--sm',
+      text: withdrawLabel,
+      attrs: {
+        type: 'button',
+        'data-action': 'bulk-withdraw-students',
+        title: 'ถอนนักเรียนที่เพิ่มผิดรายวิชา (เฉพาะที่ยังไม่มีคะแนน)',
+        disabled: state.saving ? 'disabled' : null,
+      },
+    });
+    withdrawBtn.addEventListener('click', () => {
+      openBulkConfirmDialog(ROSTER_BULK_ACTION.WITHDRAW);
+    });
+    btnGroup.append(withdrawBtn);
+
+    if (summary.reactivateEligible.length > 0) {
+      const reactivateBtn = createEl('button', {
+        className: 'app-btn app-btn--primary app-btn--sm',
+        text: `เปิดใช้งานในรายวิชา (${summary.reactivateEligible.length} คน)`,
+        attrs: {
+          type: 'button',
+          'data-action': 'bulk-reactivate-students',
+          disabled: state.saving ? 'disabled' : null,
+        },
+      });
+      reactivateBtn.addEventListener('click', () => {
+        openBulkConfirmDialog(ROSTER_BULK_ACTION.REACTIVATE);
+      });
+      btnGroup.append(reactivateBtn);
+    }
+
+    const clearBtn = createEl('button', {
+      className: 'app-btn app-btn--secondary app-btn--sm',
+      text: 'ล้างการเลือก',
+      attrs: {
+        type: 'button',
+        'data-action': 'clear-roster-selection',
+        disabled: state.saving ? 'disabled' : null,
+      },
+    });
+    clearBtn.addEventListener('click', () => {
+      state.selectedStudentIds.clear();
+      state.pendingBulkAction = null;
+      syncRosterSelectionUI();
+    });
+    btnGroup.append(clearBtn);
+
+    barEl.replaceChildren(infoWrap, btnGroup);
+  }
+
+  function syncRosterSelectionUI() {
+    if (!rosterResultsEl) {
+      return;
+    }
+    const { summary } = getRosterViewContext();
+
+    if (summary.selectedTotal === 0) {
+      state.pendingBulkAction = null;
+    }
+
+    const masterCb = rosterResultsEl.querySelector('[data-action="roster-select-all-visible"]');
+    if (masterCb) {
+      masterCb.checked = summary.allVisibleSelected;
+      masterCb.indeterminate = summary.someVisibleSelected;
+    }
+
+    for (const tr of rosterResultsEl.querySelectorAll('tbody tr[data-student-id]')) {
+      const id = tr.getAttribute('data-student-id');
+      const checked = Boolean(id && state.selectedStudentIds.has(id));
+      tr.classList.toggle('roster-row-selected', checked);
+      const cb = tr.querySelector('input[data-roster-select]');
+      if (cb && cb.checked !== checked) {
+        cb.checked = checked;
+      }
+    }
+
+    const metaEl = rosterResultsEl.querySelector('[data-role="roster-selection-meta"]');
+    if (metaEl) {
+      metaEl.textContent = formatSelectionMetaText(summary);
+    }
+
+    const barEl = rosterResultsEl.querySelector('[data-role="roster-bulk-bar"]');
+    populateRosterBulkBar(barEl, summary);
+    syncBulkConfirmDialog();
+  }
+
   function renderRosterResults() {
     if (!rosterResultsEl) {
       return;
     }
 
-    const classroomsById = new Map(state.classrooms.map((room) => [room.id, room]));
-    const normalizedSearch = state.searchQuery.trim().toLowerCase();
-
-    const filtered = state.students.filter((student) => {
-      if (!state.showInactiveStudents && !student.active) {
-        return false;
-      }
-      if (state.classroomFilter !== 'all' && student.classroomId !== state.classroomFilter) {
-        return false;
-      }
-      if (normalizedSearch !== '') {
-        const idMatch = String(student.studentId || '').toLowerCase().includes(normalizedSearch);
-        const nameMatch = String(student.fullName || '').toLowerCase().includes(normalizedSearch);
-        if (!idMatch && !nameMatch) {
-          return false;
-        }
-      }
-      return true;
-    });
-
-    const sorted = sortDisplayedStudents(filtered, classroomsById);
+    const { classroomsById, sortedVisible: sorted, summary } = getRosterViewContext();
 
     const frag = document.createDocumentFragment();
-    frag.append(
+    const metaBar = createEl('div', {
+      className: 'roster-meta-bar',
+      attrs: { 'data-role': 'roster-meta-bar' },
+    });
+    metaBar.append(
       createEl('p', {
         className: 'app-muted app-result-count',
         text: `แสดง ${sorted.length} รายการ จากทั้งหมด ${state.students.length} รายการ`,
+      }),
+      createEl('span', {
+        className: 'app-muted roster-selection-meta app-num',
+        text: formatSelectionMetaText(summary),
+        attrs: { 'data-role': 'roster-selection-meta', 'aria-live': 'polite' },
       })
     );
+    frag.append(metaBar);
+
+    const bulkBar = createEl('div', {
+      className: 'roster-bulk-actions',
+      attrs: {
+        role: 'region',
+        'aria-label': 'จัดการรายชื่อนักเรียนที่เลือกแบบกลุ่ม',
+        'data-role': 'roster-bulk-bar',
+      },
+    });
+    populateRosterBulkBar(bulkBar, summary);
 
     if (state.students.length === 0) {
       const empty = createEl('div', { className: 'app-empty-state' });
@@ -1995,8 +2655,9 @@ export function createStudentsPageController({
             : 'กรุณาสร้างห้องเรียนอย่างน้อย 1 ห้องด้านบนก่อนเพิ่มรายชื่อนักเรียน',
         })
       );
-      frag.append(empty);
+      frag.append(empty, bulkBar);
       rosterResultsEl.replaceChildren(frag);
+      syncBulkConfirmDialog();
       return;
     }
 
@@ -2025,8 +2686,9 @@ export function createStudentsPageController({
         renderCurrent();
       });
       emptyFilter.append(resetBtn);
-      frag.append(emptyFilter);
+      frag.append(emptyFilter, bulkBar);
       rosterResultsEl.replaceChildren(frag);
+      syncBulkConfirmDialog();
       return;
     }
 
@@ -2035,6 +2697,42 @@ export function createStudentsPageController({
 
     const thead = createEl('thead');
     const headRow = createEl('tr');
+
+    const selectTh = createEl('th', {
+      className: 'roster-select-col',
+      attrs: { scope: 'col' },
+    });
+    const selectAllLabel = createEl('label', {
+      className: 'roster-select-label',
+      attrs: { title: 'เลือกทั้งหมดที่แสดง' },
+    });
+    const selectAllCb = createEl('input', {
+      className: 'form-check-input app-checkbox',
+      attrs: {
+        type: 'checkbox',
+        'data-action': 'roster-select-all-visible',
+        'aria-label': 'เลือกนักเรียนทั้งหมดที่แสดง',
+        disabled: state.saving ? 'disabled' : null,
+      },
+    });
+    selectAllCb.checked = summary.allVisibleSelected;
+    selectAllCb.indeterminate = summary.someVisibleSelected;
+    selectAllCb.addEventListener('change', () => {
+      const currentContext = getRosterViewContext();
+      const shouldSelectAll = !currentContext.summary.allVisibleSelected;
+      for (const student of currentContext.sortedVisible) {
+        if (shouldSelectAll) {
+          state.selectedStudentIds.add(student.studentId);
+        } else {
+          state.selectedStudentIds.delete(student.studentId);
+        }
+      }
+      syncRosterSelectionUI();
+    });
+    selectAllLabel.append(selectAllCb);
+    selectTh.append(selectAllLabel);
+    headRow.append(selectTh);
+
     for (const heading of [
       'เลขที่',
       'รหัสนักเรียน',
@@ -2050,17 +2748,44 @@ export function createStudentsPageController({
 
     const tbody = createEl('tbody');
     for (const student of sorted) {
+      const isSelected = state.selectedStudentIds.has(student.studentId);
+      const rowClasses = [];
+      if (!student.active) {
+        rowClasses.push('app-row-inactive');
+      }
+      if (isSelected) {
+        rowClasses.push('roster-row-selected');
+      }
       const tr = createEl('tr', {
-        className: student.active ? '' : 'app-row-inactive',
+        className: rowClasses.join(' '),
         attrs: { 'data-student-id': student.studentId },
       });
 
-      const room = classroomsById.get(student.classroomId);
-      const roomLabel = room
-        ? room.active
-          ? room.name
-          : `${room.name} (ปิดใช้งาน)`
-        : student.classroomId;
+      const selectTd = createEl('td', { className: 'roster-select-col' });
+      const rowLabel = createEl('label', { className: 'roster-select-label' });
+      const rowCb = createEl('input', {
+        className: 'form-check-input app-checkbox',
+        attrs: {
+          type: 'checkbox',
+          'data-roster-select': student.studentId,
+          'aria-label': `เลือก ${student.studentId} ${student.fullName}`,
+          disabled: state.saving ? 'disabled' : null,
+        },
+      });
+      rowCb.checked = isSelected;
+      rowCb.addEventListener('change', () => {
+        if (rowCb.checked) {
+          state.selectedStudentIds.add(student.studentId);
+        } else {
+          state.selectedStudentIds.delete(student.studentId);
+        }
+        syncRosterSelectionUI();
+      });
+      rowLabel.append(rowCb);
+      selectTd.append(rowLabel);
+      tr.append(selectTd);
+
+      const roomLabel = formatRoomLabel(classroomsById, student.classroomId);
 
       tr.append(
         createEl('td', {
@@ -2129,6 +2854,9 @@ export function createStudentsPageController({
         archiveBtn.addEventListener('click', () => {
           state.classroomForm = null;
           state.studentForm = null;
+          state.importPanel = null;
+          state.enrollPanel = null;
+          state.pendingBulkAction = null;
           state.pendingArchive = {
             type: 'student',
             id: student.studentId,
@@ -2157,6 +2885,9 @@ export function createStudentsPageController({
       const askConfirm = (type) => {
         state.classroomForm = null;
         state.studentForm = null;
+        state.importPanel = null;
+        state.enrollPanel = null;
+        state.pendingBulkAction = null;
         state.pendingArchive = { type, id: student.studentId, label: student.fullName };
         renderCurrent({ focusSelector: '[data-focus-target="archive-confirm"]' });
       };
@@ -2211,14 +2942,17 @@ export function createStudentsPageController({
 
     table.append(tbody);
     tableWrap.append(table);
-    frag.append(tableWrap);
+    frag.append(tableWrap, bulkBar);
     rosterResultsEl.replaceChildren(frag);
+    syncBulkConfirmDialog();
   }
 
   async function openEnrollPanel() {
     state.classroomForm = null;
     state.studentForm = null;
     state.importPanel = null;
+    state.pendingArchive = null;
+    state.pendingBulkAction = null;
     state.enrollPanel = { loading: true, students: [], selected: new Set(), roomFilter: 'all', error: null };
     renderCurrent();
     try {
@@ -2480,6 +3214,12 @@ export function createStudentsPageController({
       section.append(buildArchiveConfirmDialog());
     }
 
+    bulkConfirmHostEl = createEl('div', {
+      attrs: { 'data-role': 'bulk-confirm-host' },
+    });
+    syncBulkConfirmDialog();
+    section.append(bulkConfirmHostEl);
+
     // Filter toolbar
     const toolbar = createEl('div', { className: 'app-filter-bar' });
 
@@ -2669,7 +3409,7 @@ export function createStudentsPageController({
     return card;
   }
 
-  function renderCurrent({ focusSelector = null } = {}) {
+  function renderCurrent({ focusSelector = null, scrollIntoView = false } = {}) {
     if (!hostEl) {
       return;
     }
@@ -2721,6 +3461,9 @@ export function createStudentsPageController({
       const target = hostEl.querySelector(focusSelector);
       if (target && typeof target.focus === 'function') {
         target.focus();
+        if (scrollIntoView && typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ block: 'nearest' });
+        }
       }
     }
   }
@@ -2738,6 +3481,7 @@ export function createStudentsPageController({
     progress.detach();
     hostEl = null;
     rosterResultsEl = null;
+    bulkConfirmHostEl = null;
   }
 
   return {
