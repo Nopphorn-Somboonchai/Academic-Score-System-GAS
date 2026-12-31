@@ -20,6 +20,8 @@ function matches(left, right) {
 }
 
 export const initialAuth = () => ({ failures: 0, blockedUntil: 0, counter: 0, session: null });
+// Fixed lifetime from login (GAS-OD20): covers a school day of offline score entry.
+const SESSION_MS = 10 * 60 * 60_000;
 const tokenPattern = /^[a-f0-9]{64}$/;
 
 export function createAuth({ verifier, salt, key, read, write, now = Date.now }) {
@@ -46,7 +48,7 @@ export function createAuth({ verifier, salt, key, read, write, now = Date.now })
       }
       const counter = state.counter + 1;
       const token = hex(hmac(sha256, bytes(key), encoded('gas-poc-session:' + counter)));
-      const expiresAt = now() + 15 * 60_000;
+      const expiresAt = now() + SESSION_MS;
       write({ failures: 0, blockedUntil: 0, counter, session: { digest: digest(token), expiresAt } });
       return { token, expiresAt };
     },

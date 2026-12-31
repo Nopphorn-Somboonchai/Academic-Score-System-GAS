@@ -52,7 +52,7 @@ test('cooldown, malformed token, expiry, replacement and logout', () => {
   const second = login();
   assert.notEqual(first, second);
   denied(call('score.read', {}, first), 'UNAUTHORIZED');
-  advance(900_000);
+  advance(10 * 60 * 60_000);
   denied(call('score.read', {}, second), 'UNAUTHORIZED');
   const third = login();
   assert.equal(call('admin.logout', {}, third).ok, true);

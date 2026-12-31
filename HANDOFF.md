@@ -36,6 +36,10 @@
 
 **CLOSED — PASS WITH NOTES** เจ้าของยืนยันเมื่อ 13 ธันวาคม 2569 ว่า Reload แล้ว Login ใหม่พบข้อมูลเดิม, Logout ผ่าน, คำขอ `admin.data` ที่ไม่มีโทเคนผ่าน `google.script.run` ในบริบท `userHtmlFrame` ได้ `UNAUTHORIZED` และ `/dev` ใน Incognito ถูกบังคับ Sign in ผลหน้าเว็บ การเข้าสู่ระบบ แดชบอร์ด การอ่านเขียน Sheets และ Portal OFF ยืนยันไว้ก่อนแล้ว ไม่ต้องตรวจ 05.02 ซ้ำ [สถานะโครงการ](PROJECT_STATE.md)
 
+### ขยายอายุเซสชันครูเป็น 10 ชั่วโมง (31 ธันวาคม 2569)
+
+**COMMITTED & PUSHED BY OWNER APPROVAL (NOT DEPLOYED)** ตาม GAS-OD20 แก้ `gas/auth.js` และชุดทดสอบ รายละเอียดและผลตรวจอยู่ใน PROJECT_STATE.md งานที่เหลือของเจ้าของ: วาง `dist-gas/Code.gs` ในโครงการ Apps Script ที่ใช้งาน และออก **New version** บน deployment เดิม (การ Push ไป Vercel ไม่อัปเดต Backend) จากนั้นเข้าสู่ระบบใหม่ และตรวจว่าใช้งานเกิน 15 นาทีแล้วยังบันทึกได้ ย้อนกลับโดยเลือกรุ่นก่อนหน้าใน Manage deployments
+
 ### เพิ่ม Checklist เลือกนักเรียนหลายคนเพื่อปิด/ถอน/เปิดใช้งานในรายวิชาแบบกลุ่ม (31 ธันวาคม 2569)
 
 **COMMITTED & PUSHED BY OWNER APPROVAL (NOT DEPLOYED)** งานแยกฝั่งหน้าเว็บ ไม่เปลี่ยนสถานะหรือ Roadmap ของ GAS-05.05+05.06 ไม่แก้ Backend `gas/` เพิ่ม Checklist ในตารางทะเบียนนักเรียน (จำรายการข้ามตัวกรองภายในรายวิชาเดียวกัน), แถบทำรายการแบบกลุ่มตรึงด้านล่าง (`ปิดในรายวิชา`, `ถอนออกจากรายวิชา`, `เปิดใช้งานในรายวิชา`, คง `ออกจากโรงเรียน` ไว้ทำทีละคน) และกล่องยืนยันแสดงรายชื่อทั้งหมดพร้อมคัดกรองคนที่มีคะแนนในกรณีถอนออกและปุ่มสลับไป `ปิดในรายวิชา` (`src/services/student-service.js`, `src/pages/students.js`, `src/styles/pages.css`, `src/styles/print.css`) พร้อม Unit/E2E tests (`tests/unit/roster-bulk.test.js`, `tests/e2e/workflow.spec.js`) ผลตรวจ: `npm.cmd test` 229/229, `npm.cmd run test:browser` 18/18 (ข้ามชุดถ่ายภาพ 9), Build ทั้ง 5 ชุดผ่าน (`dist-gas/Code.gs` SHA-256 คงเดิม) รายละเอียดและข้อจำกัดอยู่ใน [สถานะโครงการ](PROJECT_STATE.md) ยังไม่ได้ Deploy

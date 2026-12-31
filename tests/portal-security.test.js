@@ -254,7 +254,7 @@ test('every protected action is refused without a valid session before it reads 
   assert.equal(h.store.read(['Settings']).Settings[0].portalEnabled, false);
 });
 
-test('sessions: 15-minute expiry, logout revocation, one session at a time and malformed tokens', () => {
+test('sessions: 10-hour expiry, logout revocation, one session at a time and malformed tokens', () => {
   const password = randomBytes(12).toString('hex');
   const salt = randomBytes(16).toString('hex');
   let time = 5_000_000;
@@ -266,9 +266,9 @@ test('sessions: 15-minute expiry, logout revocation, one session at a time and m
   const login = () => run('admin.login', { password }).data;
 
   const first = login();
-  assert.equal(first.expiresAt, time + 15 * 60_000);
+  assert.equal(first.expiresAt, time + 10 * 60 * 60_000);
   assert.ok(!JSON.stringify(state).includes(first.token), 'the server stores only a digest of the token');
-  time += 15 * 60_000 - 1;
+  time += 10 * 60 * 60_000 - 1;
   assert.equal(run('admin.session', {}, first.token).ok, true);
   time += 1;
   assert.deepEqual(run('admin.data', {}, first.token), denial('UNAUTHORIZED'));
